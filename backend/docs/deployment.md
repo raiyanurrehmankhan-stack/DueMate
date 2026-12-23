@@ -1,0 +1,39 @@
+# Putting DueMate online with Render
+
+Nothing deploys by itself. [`render.yaml`](../../render.yaml) describes two services, and you start them.
+
+| Service | What it is |
+| --- | --- |
+| `duemate-api` | The backend, checked at `/api/health` |
+| `duemate-web` | The built frontend |
+
+## Steps
+
+1. From your computer, run `npm run db:setup` and `npm run seed:admin` in `backend/`, with `.env` filled in.
+2. In Render, choose **New > Blueprint** and pick this repository.
+3. Enter the values Render asks for. If you do not know the two addresses yet, enter the ones Render is likely to
+   give: `https://duemate-api.onrender.com` and `https://duemate-web.onrender.com`.
+4. When both services exist, compare their real addresses with `CLIENT_URL` (on `duemate-api`) and
+   `VITE_API_URL` (on `duemate-web`). Correct them if they differ, then redeploy both.
+5. Open `/api/health` on the API. It should show `{"status":"ok"}`. Then sign in on the website.
+
+## Environment variables
+
+| Name | Service | Value |
+| --- | --- | --- |
+| `DATABASE_URL` | API | Secret. Supabase's **Session pooler** connection string |
+| `JWT_SECRET` | API | Secret. Render generates it |
+| `JWT_EXPIRES_IN` | API | `1d` |
+| `CLIENT_URL` | API | The website's address |
+| `TRUST_PROXY_HOPS` | API | `1` |
+| `VITE_API_URL` | Website | The API's address |
+
+Do not add `ADMIN_EMAIL` or `ADMIN_PASSWORD` to Render. Only the seed script uses them.
+
+## Good to know
+
+- Use the Session pooler address. Supabase's direct address needs IPv6 on most plans.
+- On free plans, the API sleeps when unused, so the first request can take about a minute. A free Supabase
+  project also pauses when unused, and may need waking in its dashboard.
+- `TRUST_PROXY_HOPS` tells the rate limits which address is the visitor's. Render recommends trusting one proxy,
+  but does not document the exact number, so check after deploying that the limits treat visitors separately.

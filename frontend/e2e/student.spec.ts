@@ -2,12 +2,16 @@ import {
   addTaskButton,
   card,
   expect,
+  expectProblem,
   expectSummary,
   navigate,
   signInAsStudent,
   test,
   titles,
 } from './helpers'
+import { PASSWORD, USERS } from './sampleData'
+
+const API_TASKS = '**/api/tasks**'
 
 test.beforeEach(async ({ page }) => {
   await signInAsStudent(page)
@@ -239,42 +243,58 @@ test('a student sees only their own tasks', async ({ page }) => {
   await expect(card(page, 'Finish web lab report')).toHaveCount(0)
 })
 
-test('loading, empty, error and failed-save states', async ({ page }) => {
-  await page.evaluate(() => localStorage.setItem('duemate.tasks', '[]'))
+test('loading, empty, error and failed-save states', async ({ page, apiUrl, problems }) => {
+  await fetch(`${apiUrl}/test/reset`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: PASSWORD, users: USERS, tasks: [] }),
+  })
+  // Hold the answer back until the loading state has been seen.
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => (answer = resolve))
+  await page.route(API_TASKS, async (route) => {
+    await held
+    await route.continue()
+  })
   await page.goto('/tasks', { waitUntil: 'commit' })
   await expect(page.getByText('Loading your tasks')).toBeVisible()
+  answer()
   await expect(page.getByText('No tasks yet')).toBeVisible()
+  await page.unroute(API_TASKS)
 
-  await page.evaluate(() => {
-    Storage.prototype.setItem = () => {
-      throw new Error('full')
-    }
-  })
+  await page.route(API_TASKS, (route) => route.abort())
   await page.getByRole('button', { name: 'Add your first task' }).click()
   const form = page.getByRole('dialog', { name: 'Add new task' })
   await form.getByLabel('Title').fill('Will not save')
   await form.getByLabel('Subject or course').fill('Any')
   await form.getByLabel('Due date').fill('2026-12-24')
   await form.getByRole('button', { name: 'Add task' }).click()
-  await expect(page.getByRole('alert')).toContainText('could not be saved')
+  await expect(page.getByRole('alert')).toContainText('could not reach the server')
   await expect(form.getByLabel('Title')).toHaveValue('Will not save')
 
   await page.reload()
-  await page.evaluate(() => localStorage.setItem('duemate.tasks', 'not json'))
-  await page.reload()
-  await expect(page.getByRole('alert')).toContainText('could not be read')
-  await page.evaluate(() => localStorage.setItem('duemate.tasks', '[]'))
+  await expect(page.getByRole('alert')).toContainText('could not reach the server')
+  await page.unroute(API_TASKS)
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByText('No tasks yet')).toBeVisible()
+  expectProblem(problems, 'ERR_FAILED')
 })
 
-test('a failed status change is undone', async ({ page }) => {
-  await page.evaluate(() => {
-    Storage.prototype.setItem = () => {
-      throw new Error('full')
-    }
-  })
+test('a failed status change is undone', async ({ page, problems }) => {
+  await page.route(API_TASKS, (route) => route.abort())
   await page.getByRole('button', { name: 'Mark done: Finish web lab report' }).click()
-  await expect(page.getByText('could not be saved')).toBeVisible()
+  await expect(page.getByText('could not reach the server')).toBeVisible()
   await expectSummary(page, { Pending: 5, Completed: 1 })
+  expectProblem(problems, 'ERR_FAILED')
+})
+
+test('a change in one tab appears in another', async ({ page, context }) => {
+  const second = await context.newPage()
+  await second.clock.setFixedTime(new Date(2026, 11, 23, 10, 0))
+  await second.goto('/tasks')
+  await expect(titles(second)).toHaveCount(6)
+  await page.getByRole('button', { name: 'Mark done: Finish web lab report' }).click()
+  await expect(second.getByRole('button', { name: 'Mark pending: Finish web lab report' })).toBeVisible()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(second).toHaveURL('/login')
 })

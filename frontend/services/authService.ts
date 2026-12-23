@@ -1,40 +1,40 @@
-import type { Session } from '../types'
-import { readValue, removeValue, ServiceError, simulateRequest, writeValue } from './storage'
-import { studentService } from './studentService'
+import type { Account, Session } from '../types'
+import { clearToken, hasToken, publicPost, request, saveToken, ServiceError } from './api'
 
-/**
- * DEMO SIGN-IN. There is no password and no real security here: the chosen role is simply
- * remembered in this browser. All sign-in logic lives in this file, so real authentication
- * can replace these functions without touching the pages.
- */
+interface SignedIn {
+  token: string
+  user: Account
+}
 
-const KEY = 'session'
-type StoredSession = { role: 'admin' } | { role: 'student'; studentId: string }
+const toSession = (user: Account): Session =>
+  user.role === 'admin' ? { role: 'admin', admin: user } : { role: 'student', student: user }
+
+async function signInWith(path: string, details: object): Promise<Session> {
+  const { token, user } = await publicPost<SignedIn>(path, details)
+  saveToken(token)
+  return toSession(user)
+}
 
 export const authService = {
-  /** Looks the student up each time, so a deactivated account is noticed. */
+  /** Asks the server who is signed in, so an expired or deactivated account is noticed. */
   async getSession(): Promise<Session | null> {
-    const stored = readValue<StoredSession>(KEY)
-    if (stored?.role === 'admin') return { role: 'admin' }
-    if (stored?.role !== 'student') return null
-    const student = await studentService.get(stored.studentId)
-    return student && { role: 'student', student }
+    if (!hasToken()) return null
+    try {
+      return toSession(await request<Account>('/auth/me'))
+    } catch (error) {
+      if (error instanceof ServiceError && error.status === 401) return null
+      if (error instanceof ServiceError && error.status === 403) return { role: 'deactivated' }
+      throw error
+    }
   },
 
-  async signInAsStudent(studentId: string): Promise<Session> {
-    const student = await studentService.get(studentId)
-    if (!student) throw new ServiceError('This student no longer exists.')
-    writeValue(KEY, { role: 'student', studentId } satisfies StoredSession)
-    return { role: 'student', student }
-  },
+  signIn: (email: string, password: string) => signInWith('/auth/login', { email, password }),
 
-  async signInAsAdmin(): Promise<Session> {
-    await simulateRequest()
-    writeValue(KEY, { role: 'admin' } satisfies StoredSession)
-    return { role: 'admin' }
-  },
+  /** Creates a student account and signs it in. */
+  register: (name: string, email: string, password: string) =>
+    signInWith('/auth/register', { name, email, password }),
 
   async signOut(): Promise<void> {
-    removeValue(KEY)
+    clearToken()
   },
 }

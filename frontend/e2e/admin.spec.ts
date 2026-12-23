@@ -1,4 +1,5 @@
-import { card, expect, expectSummary, navigate, signInAsAdmin, signInAsStudent, test, titles } from './helpers'
+import { card, expect, expectProblem, expectSummary, fillSignIn, navigate, signInAsAdmin, signInAsStudent, test, titles } from './helpers'
+import { USERS } from './sampleData'
 
 test('1: overview counts students and tasks', async ({ page }) => {
   await signInAsAdmin(page)
@@ -22,7 +23,11 @@ test('2: the student list can be searched', async ({ page }) => {
   await expect(page.getByText('No matching students')).toBeVisible()
 })
 
-test('3: deactivating a student locks them out until activated', async ({ page }) => {
+test('3: deactivating a student locks them out until activated', async ({ page, browser, problems }) => {
+  // Ayesha is signed in on another device.
+  const other = await (await browser.newContext()).newPage()
+  await signInAsStudent(other)
+
   await signInAsAdmin(page)
   await navigate(page, 'Students')
   await page.getByRole('button', { name: 'Deactivate Ayesha Khan' }).click()
@@ -34,12 +39,19 @@ test('3: deactivating a student locks them out until activated', async ({ page }
   await expect(page.getByText("Ayesha Khan's account deactivated.")).toBeVisible()
   await page.getByRole('button', { name: 'Sign out' }).click()
 
-  await signInAsStudent(page, 'Ayesha Khan (deactivated)')
-  await expect(page.getByText('Account deactivated')).toBeVisible()
-  await page.goto('/tasks')
-  await expect(page.getByText('Account deactivated')).toBeVisible()
-  await expect(titles(page)).toHaveCount(0)
-  await page.getByRole('button', { name: 'Sign out' }).click()
+  await fillSignIn(page, 'ayesha.khan@example.edu')
+  await expect(page.getByRole('alert')).toContainText('This account has been deactivated.')
+  expectProblem(problems, '403')
+
+  // The other device is stopped by its next request, and stays stopped.
+  await other.getByRole('button', { name: /^Mark done/ }).first().click()
+  await expect(other.getByRole('heading', { name: 'Account deactivated' })).toBeVisible()
+  await other.goto('/tasks')
+  await expect(other.getByRole('heading', { name: 'Account deactivated' })).toBeVisible()
+  await expect(titles(other)).toHaveCount(0)
+  await other.getByRole('button', { name: 'Sign out' }).click()
+  await expect(other).toHaveURL('http://localhost:4173/login')
+  await other.context().close()
 
   await signInAsAdmin(page)
   await navigate(page, 'Students')
@@ -55,7 +67,7 @@ test('4: a student\'s tasks are read-only', async ({ page }) => {
   await signInAsAdmin(page)
   await navigate(page, 'Students')
   await page.getByRole('link', { name: 'View tasks for Daniel Osei' }).click()
-  await expect(page).toHaveURL('/admin/students/student-2')
+  await expect(page).toHaveURL(`/admin/students/${USERS[2].id}`)
   await expect(titles(page)).toHaveCount(3)
   await expect(card(page, 'Solve problem sheet 5')).toContainText('Overdue')
   await expect(page.getByRole('main').getByRole('button')).toHaveCount(0)

@@ -1,13 +1,13 @@
 # DueMate frontend
 
 DueMate helps students keep assignments, study tasks and deadlines in one place.
-This folder is the frontend only. There is no backend yet: data is saved in the browser's localStorage.
+This folder is the frontend. It gets all its data from the API in [`backend/`](../backend/README.md).
 
 Built with React (Vite), TypeScript, Tailwind CSS, React Router and Lucide icons.
 
 ## Run it
 
-You need Node.js 22.22 or newer.
+You need Node.js 22.22 or newer. Start the API first, by following [its README](../backend/README.md).
 
 ```bash
 npm install
@@ -15,6 +15,9 @@ npm run dev
 ```
 
 Then open the address it prints, normally http://localhost:5173.
+
+The API is expected at http://localhost:4000. To use another address, copy `.env.example` to `.env` and set
+`VITE_API_URL`, then restart or rebuild. The address is built into the site, so it is not a place for secrets.
 
 | Command | What it does |
 | --- | --- |
@@ -25,19 +28,22 @@ Then open the address it prints, normally http://localhost:5173.
 | `npm run lint` | ESLint |
 | `npm run test:e2e` | Playwright tests, on desktop and mobile sizes |
 
-Before the first test run on a new computer, install the test browser with `npx playwright install chromium`.
+The browser tests start the real API with throwaway databases, so run `npm install` in `backend/` too.
+They never touch your real database. Before the first run on a new computer, install the test browser with
+`npx playwright install chromium`.
 
-## Sign-in is a demo
+## Signing in
 
-The sign-in screen offers "Continue as Student" (with a choice of sample student) and "Continue as Admin".
-There is no password and **no real security**: anyone can choose any role. It stands in until the backend
-adds real authentication. All of it lives in `services/authService.ts`, which is the only file to replace.
+Students create an account at `/register`. Admins are created on the server with `npm run seed:admin`.
+After signing in, the browser keeps a token in localStorage and sends it with each request. The server decides
+who the token belongs to and what they may do. An expired session returns to the sign-in page with a message.
 
 ## Pages
 
 | Address | Who | Page |
 | --- | --- | --- |
 | `/login` | Everyone | Sign in |
+| `/register` | Everyone | Create a student account |
 | `/` | Student | Dashboard: counts, Today, Upcoming |
 | `/tasks` | Student | Task list with search, filters and sort |
 | `/calendar` | Student | Month calendar |
@@ -53,23 +59,17 @@ adds real authentication. All of it lives in `services/authService.ts`, which is
 | `pages/` | One component per route |
 | `layouts/` | Page frame and navigation for each role |
 | `hooks/` | Shared React hooks and contexts |
-| `services/` | All data access, and the sample data |
+| `services/` | All API requests |
 | `utils/` | Date and task rules, without React |
 | `types/` | Shared TypeScript types |
 | `styles/`, `assets/` | Tailwind theme and the site icon |
-| `e2e/` | Playwright tests |
-
-## Connecting a backend
-
-Pages never touch localStorage. They call the async functions in `services/taskService.ts`,
-`studentService.ts` and `authService.ts`. Replace the bodies of those functions with API requests and keep
-their signatures. The server must then enforce ownership, roles and deactivated accounts itself.
+| `e2e/` | Playwright tests and their sample data |
 
 ## How it behaves
 
 - A task is overdue when it is Pending and its due date is before today, in local time.
 - Today and Upcoming list pending tasks only. Upcoming covers the seven days after today.
 - Sorting by due date or priority puts finished tasks last. "Newest" uses creation time alone.
-- Sample tasks are created on first run, with due dates relative to that day. To start again, clear the
-  site's data in the browser.
+- The admin overview is the exception: the server counts overdue tasks by the date in Pakistan.
+- Search, filters, sorting, the calendar and the dashboard counts are worked out in the browser.
 - When hosting the built site, send unknown paths to `index.html` so that addresses like `/tasks` load directly.

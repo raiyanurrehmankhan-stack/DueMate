@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { subscribeToChanges } from '../services/storage'
+import { subscribeToChanges } from '../services/api'
 import { errorMessage } from '../utils/errors'
 
 interface State<T> {
@@ -19,7 +19,10 @@ export function useAsyncData<T>(load: () => Promise<T>) {
     let current = true
     load().then(
       (data) => current && setState({ data }),
-      (error: unknown) => current && setState({ error: errorMessage(error) }),
+      (error: unknown) =>
+        current &&
+        // A failed quiet reload keeps what is already on screen.
+        setState((state) => (state.data === undefined ? { error: errorMessage(error) } : state)),
     )
     return () => {
       current = false

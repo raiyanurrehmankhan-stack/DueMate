@@ -10,18 +10,11 @@ import { TaskList } from '../components/TaskList'
 import { useAsyncData } from '../hooks/useAsyncData'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { studentService } from '../services/studentService'
-import { taskService } from '../services/taskService'
 import { sortTasks } from '../utils/tasks'
 
 function StudentTasks({ studentId }: { studentId: string }) {
   usePageTitle('Student tasks')
-  const load = useCallback(async () => {
-    const [student, tasks] = await Promise.all([
-      studentService.get(studentId),
-      taskService.listForStudent(studentId),
-    ])
-    return { student, tasks }
-  }, [studentId])
+  const load = useCallback(() => studentService.getWithTasks(studentId), [studentId])
   const { data, error, retry } = useAsyncData(load)
   const student = data?.student
 
@@ -61,9 +54,9 @@ function StudentTasks({ studentId }: { studentId: string }) {
     >
       {error !== undefined ? (
         <ErrorState message={error} onRetry={retry} />
-      ) : !data ? (
+      ) : data === undefined ? (
         <LoadingState label="Loading tasks" />
-      ) : !student ? (
+      ) : data === null ? (
         <EmptyState title="Student not found">This student does not exist.</EmptyState>
       ) : (
         <>

@@ -1,16 +1,18 @@
-import type { Priority, Status, Student, Task } from '../types'
+import type { Account, Priority, Status, Task } from '../types'
 import { addDays, toISODate } from '../utils/dates'
 
-/** Demo records, written once on first run. Due dates are relative to that day. */
+/** The accounts and tasks every browser test starts with. Due dates are relative to `now`. */
 
-export function createSampleStudents(): Student[] {
-  return [
-    { id: 'student-1', name: 'Ayesha Khan', email: 'ayesha.khan@example.edu', active: true },
-    { id: 'student-2', name: 'Daniel Osei', email: 'daniel.osei@example.edu', active: true },
-    { id: 'student-3', name: 'Mei Lin', email: 'mei.lin@example.edu', active: true },
-    { id: 'student-4', name: 'Tomás Rivera', email: 'tomas.rivera@example.edu', active: false },
-  ]
-}
+export const PASSWORD = 'correct horse battery'
+const userId = (name: string) => `00000000-0000-4000-8000-00000000000${name.at(-1)}`
+
+export const USERS: Account[] = [
+  { id: userId('admin-0'), name: 'Admin', email: 'admin@example.edu', role: 'admin', active: true },
+  { id: userId('student-1'), name: 'Ayesha Khan', email: 'ayesha.khan@example.edu', role: 'student', active: true },
+  { id: userId('student-2'), name: 'Daniel Osei', email: 'daniel.osei@example.edu', role: 'student', active: true },
+  { id: userId('student-3'), name: 'Mei Lin', email: 'mei.lin@example.edu', role: 'student', active: true },
+  { id: userId('student-4'), name: 'Tomás Rivera', email: 'tomas.rivera@example.edu', role: 'student', active: false },
+]
 
 type SampleRow = [
   studentId: string,
@@ -37,12 +39,11 @@ const ROWS: SampleRow[] = [
   ['student-4', 'Register for spring modules', '', 'Advising', 'High', -5, 'Pending'],
 ]
 
-export function createSampleTasks(): Task[] {
-  const now = new Date()
+export function createSampleTasks(now: Date): Omit<Task, 'updatedAt'>[] {
   const today = toISODate(now)
   return ROWS.map(([studentId, title, description, subject, priority, dueInDays, status], index) => ({
-    id: `task-${index + 1}`,
-    studentId,
+    id: crypto.randomUUID(),
+    studentId: userId(studentId),
     title,
     description,
     subject,

@@ -15,9 +15,8 @@ import { TaskForm } from './TaskForm'
 type OpenDialog = { kind: 'add' } | { kind: 'details' | 'edit' | 'delete'; taskId: string }
 
 /** Holds one student's tasks and the task dialogs, so every page shares the same data. */
-export function TasksProvider({ studentId, children }: { studentId: string; children: ReactNode }) {
-  const load = useCallback(() => taskService.listForStudent(studentId), [studentId])
-  const { data: tasks, error, retry, refresh, updateData } = useAsyncData(load)
+export function TasksProvider({ children }: { children: ReactNode }) {
+  const { data: tasks, error, retry, refresh, updateData } = useAsyncData(taskService.list)
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const showToast = useToast()
   const closeDialog = useCallback(() => setDialog(null), [])
@@ -27,21 +26,24 @@ export function TasksProvider({ studentId, children }: { studentId: string; chil
       openDetails: (task) => setDialog({ kind: 'details', taskId: task.id }),
       openEdit: (task) => setDialog({ kind: 'edit', taskId: task.id }),
       requestDelete: (task) => setDialog({ kind: 'delete', taskId: task.id }),
-      // Shown straight away, then saved. A failed save puts the stored state back.
+      // Shown straight away, then saved. A failed save puts the old status back.
       toggleStatus: async (task) => {
         const status = task.status === 'Done' ? 'Pending' : 'Done'
         updateData((all) => all.map((item) => (item.id === task.id ? { ...item, status } : item)))
         recoverLostFocus()
         try {
-          await taskService.setStatus(studentId, task.id, status)
+          await taskService.setStatus(task.id, status)
           showToast(`"${task.title}" marked ${status.toLowerCase()}.`)
         } catch (reason) {
+          updateData((all) =>
+            all.map((item) => (item.id === task.id ? { ...item, status: task.status } : item)),
+          )
           refresh()
           showToast(errorMessage(reason), 'error')
         }
       },
     }),
-    [studentId, refresh, showToast, updateData],
+    [refresh, showToast, updateData],
   )
 
   const value = useMemo<TasksContextValue>(
@@ -50,21 +52,21 @@ export function TasksProvider({ studentId, children }: { studentId: string; chil
   )
 
   async function addTask(input: TaskInput) {
-    const created = await taskService.create(studentId, input)
+    const created = await taskService.create(input)
     updateData((all) => [...all, created])
     closeDialog()
     showToast(`"${created.title}" added.`)
   }
 
   async function saveTask(task: Task, input: TaskInput) {
-    const saved = await taskService.update(studentId, task.id, input)
+    const saved = await taskService.update(task.id, input)
     updateData((all) => all.map((item) => (item.id === saved.id ? saved : item)))
     closeDialog()
     showToast(`"${saved.title}" saved.`)
   }
 
   async function deleteTask(task: Task) {
-    await taskService.remove(studentId, task.id)
+    await taskService.remove(task.id)
     updateData((all) => all.filter((item) => item.id !== task.id))
     closeDialog()
     showToast(`"${task.title}" deleted.`)

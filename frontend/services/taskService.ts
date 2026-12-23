@@ -1,10 +1,6 @@
 import type { Status, Task, TaskInput } from '../types'
 import { validateTask } from '../utils/tasks'
-import { createSampleTasks } from './sampleData'
-import { readCollection, ServiceError, simulateRequest, writeValue } from './storage'
-
-const KEY = 'tasks'
-const readAll = () => readCollection(KEY, createSampleTasks)
+import { request, ServiceError } from './api'
 
 function clean(input: TaskInput): TaskInput {
   const [firstError] = Object.values(validateTask(input))
@@ -19,55 +15,28 @@ function clean(input: TaskInput): TaskInput {
   }
 }
 
-/** Changes one task, and only if it belongs to the given student. */
-function patch(studentId: string, taskId: string, changes: Partial<TaskInput>): Task {
-  const tasks = readAll()
-  const index = tasks.findIndex((task) => task.id === taskId && task.studentId === studentId)
-  if (index === -1) throw new ServiceError('This task no longer exists.')
-  tasks[index] = { ...tasks[index], ...changes }
-  writeValue(KEY, tasks)
-  return tasks[index]
-}
+const path = (taskId: string) => `/tasks/${encodeURIComponent(taskId)}`
 
+/** The signed-in student's own tasks. The server decides whose they are from the token. */
 export const taskService = {
-  /** Admin only: every student's tasks. */
-  async listAll(): Promise<Task[]> {
-    await simulateRequest()
-    return readAll()
+  list: () => request<Task[]>('/tasks'),
+
+  async create(input: TaskInput): Promise<Task> {
+    return request<Task>('/tasks', 'POST', clean(input))
   },
 
-  async listForStudent(studentId: string): Promise<Task[]> {
-    await simulateRequest()
-    return readAll().filter((task) => task.studentId === studentId)
+  async update(taskId: string, input: TaskInput): Promise<Task> {
+    return request<Task>(path(taskId), 'PUT', clean(input))
   },
 
-  async create(studentId: string, input: TaskInput): Promise<Task> {
-    await simulateRequest()
-    const task: Task = {
-      ...clean(input),
-      id: `task-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
-      studentId,
-      createdAt: new Date().toISOString(),
+  setStatus: (taskId: string, status: Status) => request<Task>(path(taskId), 'PUT', { status }),
+
+  async remove(taskId: string): Promise<void> {
+    try {
+      await request(path(taskId), 'DELETE')
+    } catch (error) {
+      // Already deleted, for example in another tab.
+      if (!(error instanceof ServiceError && error.status === 404)) throw error
     }
-    writeValue(KEY, [...readAll(), task])
-    return task
-  },
-
-  async update(studentId: string, taskId: string, input: TaskInput): Promise<Task> {
-    await simulateRequest()
-    return patch(studentId, taskId, clean(input))
-  },
-
-  async setStatus(studentId: string, taskId: string, status: Status): Promise<Task> {
-    await simulateRequest()
-    return patch(studentId, taskId, { status })
-  },
-
-  async remove(studentId: string, taskId: string): Promise<void> {
-    await simulateRequest()
-    writeValue(
-      KEY,
-      readAll().filter((task) => !(task.id === taskId && task.studentId === studentId)),
-    )
   },
 }

@@ -132,6 +132,7 @@ export function TaskForm({ task, subjects, onSave, onClose }: TaskFormProps) {
           <textarea
             {...control('description')}
             rows={3}
+            maxLength={2000}
             onChange={(event) => change('description', event.target.value)}
           />
         </Field>

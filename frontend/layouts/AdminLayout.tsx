@@ -1,5 +1,6 @@
 import { House, Users } from 'lucide-react'
 import type { NavItem } from '../components/Navigation'
+import { useAuth } from '../hooks/useAuth'
 import { Layout } from './Layout'
 
 const NAV: NavItem[] = [
@@ -8,9 +9,11 @@ const NAV: NavItem[] = [
 ]
 
 export function AdminLayout() {
+  const { session } = useAuth()
+  if (session?.role !== 'admin') return null
   return (
     <Layout
-      userName="Admin"
+      userName={session.admin.name}
       userDetail="Administrator"
       tagline="Admin panel"
       home="/admin"

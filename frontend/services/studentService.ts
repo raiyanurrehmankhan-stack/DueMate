@@ -1,28 +1,24 @@
-import type { Student } from '../types'
-import { createSampleStudents } from './sampleData'
-import { readCollection, ServiceError, simulateRequest, writeValue } from './storage'
+import type { Overview, Student, Task } from '../types'
+import { request, ServiceError } from './api'
 
-const KEY = 'students'
-const readAll = () => readCollection(KEY, createSampleStudents)
+const path = (id: string) => `/admin/students/${encodeURIComponent(id)}`
 
+/** For admins only. */
 export const studentService = {
-  async list(): Promise<Student[]> {
-    await simulateRequest()
-    return readAll()
+  overview: () => request<Overview>('/admin/overview'),
+
+  list: () => request<Student[]>('/admin/students'),
+
+  /** One student and their tasks, or null if there is no such student. */
+  async getWithTasks(id: string): Promise<{ student: Student; tasks: Task[] } | null> {
+    try {
+      return await request<{ student: Student; tasks: Task[] }>(`${path(id)}/tasks`)
+    } catch (error) {
+      if (error instanceof ServiceError && error.status === 404) return null
+      throw error
+    }
   },
 
-  async get(id: string): Promise<Student | null> {
-    await simulateRequest()
-    return readAll().find((student) => student.id === id) ?? null
-  },
-
-  async setActive(id: string, active: boolean): Promise<Student> {
-    await simulateRequest()
-    const students = readAll()
-    const index = students.findIndex((student) => student.id === id)
-    if (index === -1) throw new ServiceError('This student no longer exists.')
-    students[index] = { ...students[index], active }
-    writeValue(KEY, students)
-    return students[index]
-  },
+  setActive: (id: string, active: boolean) =>
+    request<Student>(`${path(id)}/status`, 'PATCH', { active }),
 }
