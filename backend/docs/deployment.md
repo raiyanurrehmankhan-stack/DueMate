@@ -11,10 +11,11 @@ Nothing deploys by itself. [`render.yaml`](../../render.yaml) describes two serv
 
 1. From your computer, run `npm run db:setup` and `npm run seed:admin` in `backend/`, with `.env` filled in.
 2. In Render, choose **New > Blueprint** and pick this repository.
-3. Enter the values Render asks for. If you do not know the two addresses yet, enter the ones Render is likely to
-   give: `https://duemate-api.onrender.com` and `https://duemate-web.onrender.com`.
-4. When both services exist, compare their real addresses with `CLIENT_URL` (on `duemate-api`) and
-   `VITE_API_URL` (on `duemate-web`). Correct them if they differ, then redeploy both.
+3. Enter the values Render asks for. You do not know the two addresses yet, so enter `https://example.invalid` for
+   both. Never guess: if a name is taken, that address belongs to someone else, who would receive your users'
+   passwords.
+4. When both services exist, copy their real addresses from Render into `CLIENT_URL` (on `duemate-api`) and
+   `VITE_API_URL` (on `duemate-web`), then redeploy both.
 5. Open `/api/health` on the API. It should show `{"status":"ok"}`. Then sign in on the website.
 
 ## Environment variables
@@ -32,6 +33,7 @@ Do not add `ADMIN_EMAIL` or `ADMIN_PASSWORD` to Render. Only the seed script use
 
 ## Good to know
 
+- Render needs a payment method on the account, even for free services.
 - Use the Session pooler address. Supabase's direct address needs IPv6 on most plans.
 - On free plans, the API sleeps when unused, so the first request can take about a minute. A free Supabase
   project also pauses when unused, and may need waking in its dashboard.
