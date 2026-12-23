@@ -1,14 +1,15 @@
-import { expect, navigate, signInAsAdmin, signInAsStudent, test } from './helpers'
+import { expect, expectProblem, navigate, signInAsAdmin, signInAsStudent, test } from './helpers'
+import { USERS } from './sampleData'
 
 const STUDENT_ROUTES = ['/', '/tasks', '/calendar']
-const ADMIN_ROUTES = ['/admin', '/admin/students', '/admin/students/student-2']
+const ADMIN_ROUTES = ['/admin', '/admin/students', `/admin/students/${USERS[2].id}`]
 
 test('signed-out visitors are sent to sign in', async ({ page }) => {
   for (const route of [...STUDENT_ROUTES, ...ADMIN_ROUTES]) {
     await page.goto(route)
     await expect(page).toHaveURL('/login')
   }
-  await expect(page.getByText('This is a demo sign-in')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
 })
 
 test('students reach their pages and not the admin pages', async ({ page }) => {
@@ -19,13 +20,13 @@ test('students reach their pages and not the admin pages', async ({ page }) => {
     await expect(page).toHaveURL(url)
     await expect(page.getByRole('heading', { level: 1, name: label === 'Dashboard' ? 'Welcome back' : label })).toBeAttached()
   }
-  for (const route of [...ADMIN_ROUTES, '/login']) {
+  for (const route of [...ADMIN_ROUTES, '/login', '/register']) {
     await page.goto(route)
     await expect(page).toHaveURL('/')
   }
 })
 
-test('admins reach their pages and not the student pages', async ({ page }) => {
+test('admins reach their pages and not the student pages', async ({ page, problems }) => {
   await signInAsAdmin(page)
   await navigate(page, 'Students')
   await expect(page).toHaveURL('/admin/students')
@@ -35,6 +36,7 @@ test('admins reach their pages and not the student pages', async ({ page }) => {
   }
   await page.goto('/admin/students/nobody')
   await expect(page.getByText('Student not found')).toBeVisible()
+  expectProblem(problems, '404')
 })
 
 test('signing out ends the session', async ({ page }) => {
@@ -66,6 +68,7 @@ test('no page scrolls sideways', async ({ page }) => {
   }
   const widths = [320, 390, 768, 1024, 1440]
   await check('/login', widths)
+  await check('/register', widths)
   await signInAsStudent(page)
   await expect(page).toHaveURL('/')
   for (const route of STUDENT_ROUTES) await check(route, widths)

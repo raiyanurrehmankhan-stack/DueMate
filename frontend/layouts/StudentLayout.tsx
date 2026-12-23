@@ -3,7 +3,6 @@ import { FloatingAddTaskButton } from '../components/AddTaskButton'
 import type { NavItem } from '../components/Navigation'
 import { TasksProvider } from '../components/TasksProvider'
 import { useAuth } from '../hooks/useAuth'
-import { AccountDeactivatedPage } from '../pages/AccountDeactivatedPage'
 import { Layout } from './Layout'
 
 const NAV: NavItem[] = [
@@ -16,9 +15,8 @@ export function StudentLayout() {
   const { session } = useAuth()
   if (session?.role !== 'student') return null
   const { student } = session
-  if (!student.active) return <AccountDeactivatedPage />
   return (
-    <TasksProvider key={student.id} studentId={student.id}>
+    <TasksProvider key={student.id}>
       <Layout
         userName={student.name}
         userDetail="Student"

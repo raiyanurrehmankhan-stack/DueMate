@@ -13,6 +13,8 @@ export interface Task {
   status: Status
   /** ISO 8601 timestamp. */
   createdAt: string
+  /** ISO 8601 timestamp. */
+  updatedAt: string
 }
 
 /** The fields a student can edit. */
@@ -28,8 +30,25 @@ export interface Student {
   active: boolean
 }
 
-export type Session = { role: 'student'; student: Student } | { role: 'admin' }
-export type Role = Session['role']
+export type Role = 'student' | 'admin'
+
+/** The signed-in user, as the server describes them. */
+export interface Account extends Student {
+  role: Role
+}
+
+export type Session =
+  | { role: 'student'; student: Student }
+  | { role: 'admin'; admin: Account }
+  | { role: 'deactivated' }
+
+/** The admin's counts. */
+export interface Overview {
+  totalStudents: number
+  activeStudents: number
+  totalTasks: number
+  overdueTasks: number
+}
 
 export type SortKey = 'dueDate' | 'priority' | 'newest'
 
