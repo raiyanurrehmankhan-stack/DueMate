@@ -1,0 +1,96 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Brand blues. White text is safe on navy and brand, but not on sky. */
+  --color-navy: #0b2a6f;
+  --color-brand: #1d5cff;
+  --color-brand-dark: #1748d1;
+  --color-sky: #38bdf8;
+  --color-brand-tint: #e3ecff;
+
+  --color-page: #f1f5fd;
+  --color-ink: #0f1b3d;
+  --color-muted: #55617f;
+  --color-line: #dbe3f3;
+  --color-field: #8390b0;
+
+  /* Priorities: the plain colour is for edges and dots, "-text" is for words, "-tint" goes behind them. */
+  --color-high: #ff5a5a;
+  --color-high-text: #b42318;
+  --color-high-tint: #ffe4e4;
+  --color-medium: #f59e0b;
+  --color-medium-text: #8a4b00;
+  --color-medium-tint: #ffefd0;
+  --color-low: #2fcfa0;
+  --color-low-text: #0b6b4f;
+  --color-low-tint: #d8f6ec;
+
+  /* Errors and destructive actions. Dark enough to sit under white text. */
+  --color-danger: #c8281e;
+
+  --shadow-card: 0 1px 3px rgb(11 42 111 / 0.08);
+  --shadow-float: 0 8px 20px rgb(11 42 111 / 0.25);
+}
+
+/* The three blue gradients. */
+@utility bg-sidebar {
+  background-image: linear-gradient(165deg, var(--color-navy), var(--color-brand));
+}
+/* Horizontal, so the mobile top bar and the page header below it join without a seam. */
+@utility bg-hero {
+  background-image: linear-gradient(90deg, var(--color-navy), var(--color-brand) 70%, #2f86f5);
+}
+@utility bg-banner {
+  background-image: linear-gradient(100deg, var(--color-navy), var(--color-brand) 55%, var(--color-sky));
+}
+@utility bg-action {
+  background-image: linear-gradient(90deg, var(--color-brand), #1a6fe6);
+}
+
+/* The white surface behind groups of content. */
+@utility panel {
+  border: 1px solid var(--color-line);
+  border-radius: 1rem;
+  background: white;
+  box-shadow: var(--shadow-card);
+}
+
+@layer base {
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+  }
+
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  /* Blue on blue would vanish, so dark areas switch the focus ring to white. */
+  .on-dark :focus-visible {
+    outline-color: white;
+  }
+
+  /* The main region only takes focus from script, to give keyboard users a sensible start point. */
+  main:focus-visible {
+    outline: none;
+  }
+
+  dialog::backdrop {
+    background: rgb(15 27 61 / 0.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
