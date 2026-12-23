@@ -31,15 +31,15 @@ test('2, 8, 9, 10: a task can be added from every page, with validation', async 
   for (const label of ['Tasks', 'Calendar', 'Dashboard']) {
     await navigate(page, label)
     await addTaskButton(page).click()
-    await expect(page.getByRole('dialog', { name: 'Add task' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Add new task' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(addTaskButton(page)).toBeFocused()
   }
 
   await addTaskButton(page).click()
-  const form = page.getByRole('dialog', { name: 'Add task' })
-  await expect(form.getByLabel('Priority')).toHaveValue('Medium')
+  const form = page.getByRole('dialog', { name: 'Add new task' })
+  await expect(form.getByRole('radio', { name: 'Medium' })).toBeChecked()
   await expect(form.getByLabel('Status')).toHaveValue('Pending')
   await form.getByLabel('Title').fill('   ')
   await form.getByRole('button', { name: 'Add task' }).click()
@@ -51,7 +51,7 @@ test('2, 8, 9, 10: a task can be added from every page, with validation', async 
   await form.getByLabel('Title').fill('Book study room')
   await form.getByLabel('Subject or course').fill('Databases')
   await form.getByLabel('Due date').fill('2026-12-23')
-  await form.getByLabel('Priority').selectOption('High')
+  await form.getByText('High', { exact: true }).click()
   await form.getByRole('button', { name: 'Add task' }).click()
 
   await expect(form).toHaveCount(0)
@@ -106,7 +106,7 @@ test('5: a task can be edited, or the edit cancelled', async ({ page }) => {
   await expect(form.getByLabel('Title')).toHaveValue('Finish web lab report')
   await expect(form.getByLabel('Description')).toHaveValue('Add screenshots and API table')
   await expect(form.getByLabel('Subject or course')).toHaveValue('Web Engineering')
-  await expect(form.getByLabel('Priority')).toHaveValue('High')
+  await expect(form.getByRole('radio', { name: 'High' })).toBeChecked()
   await expect(form.getByLabel('Due date')).toHaveValue('2026-12-23')
   await form.getByLabel('Title').fill('Discarded')
   await form.getByRole('button', { name: 'Cancel' }).click()
@@ -115,7 +115,8 @@ test('5: a task can be edited, or the edit cancelled', async ({ page }) => {
   await page.getByRole('button', { name: 'Edit: Finish web lab report' }).click()
   await form.getByLabel('Title').fill('Finish lab report')
   await form.getByLabel('Description').fill('')
-  await form.getByLabel('Priority').selectOption('Low')
+  await form.getByRole('radio', { name: 'High' }).press('ArrowUp')
+  await expect(form.getByRole('radio', { name: 'Low' })).toBeChecked()
   await form.getByLabel('Due date').fill('2027-01-05')
   await form.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByText('"Finish lab report" saved.')).toBeVisible()
@@ -127,15 +128,16 @@ test('5: a task can be edited, or the edit cancelled', async ({ page }) => {
 
 test('6: deleting asks first', async ({ page }) => {
   await navigate(page, 'Tasks')
-  const confirm = page.getByRole('alertdialog', { name: 'Delete "Return library book"?' })
+  const confirm = page.getByRole('alertdialog', { name: 'Delete this task?' })
 
   await page.getByRole('button', { name: 'Delete: Return library book' }).click()
   await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused()
+  await expect(confirm).toContainText('Return library book')
   await confirm.getByRole('button', { name: 'Cancel' }).click()
   await expect(card(page, 'Return library book')).toBeVisible()
 
   await page.getByRole('button', { name: 'Delete: Return library book' }).click()
-  await confirm.getByRole('button', { name: 'OK' }).click()
+  await confirm.getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByText('"Return library book" deleted.')).toBeVisible()
   await expect(card(page, 'Return library book')).toHaveCount(0)
   await expect(page.getByRole('main')).toBeFocused()
@@ -170,9 +172,9 @@ test('11, 12, 13: search and filters narrow the list and combine', async ({ page
   await page.getByRole('button', { name: 'Clear search and filters' }).click()
   await expect(titles(page)).toHaveCount(6)
 
-  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await page.getByLabel('Status').selectOption('Done')
   await expect(titles(page)).toHaveText(['Submit assignment'])
-  await page.getByRole('button', { name: 'Pending', exact: true }).click()
+  await page.getByLabel('Status').selectOption('Pending')
   await expect(titles(page)).toHaveCount(5)
 
   await page.getByLabel('Priority').selectOption('Medium')
@@ -183,7 +185,7 @@ test('11, 12, 13: search and filters narrow the list and combine', async ({ page
 
 test('14: tasks sort by due date, priority or newest', async ({ page }) => {
   await navigate(page, 'Tasks')
-  const sort = page.getByLabel('Sort by')
+  const sort = page.getByLabel('Sort')
   await sort.selectOption('Priority')
   await expect(titles(page)).toHaveText([
     'Finish web lab report',
@@ -212,8 +214,8 @@ test('16: the calendar places tasks on their due dates', async ({ page, isMobile
 
   await page.getByRole('button', { name: /26 December 2026, 1 task/ }).click()
   await expect(titles(page)).toHaveText(['Revise database notes'])
-  // 1 December 2026 is a Tuesday, so the first row starts with one blank cell.
-  await expect(page.getByRole('row').nth(1).getByRole('cell').nth(1)).toContainText('1')
+  // 1 December 2026 is a Tuesday, so with Sunday first it is in the third cell.
+  await expect(page.getByRole('row').nth(1).getByRole('cell').nth(2)).toContainText('1')
 
   if (!isMobile) {
     await page.getByRole('cell').getByRole('button', { name: /^Return library book/ }).click()
@@ -249,7 +251,7 @@ test('loading, empty, error and failed-save states', async ({ page }) => {
     }
   })
   await page.getByRole('button', { name: 'Add your first task' }).click()
-  const form = page.getByRole('dialog', { name: 'Add task' })
+  const form = page.getByRole('dialog', { name: 'Add new task' })
   await form.getByLabel('Title').fill('Will not save')
   await form.getByLabel('Subject or course').fill('Any')
   await form.getByLabel('Due date').fill('2026-12-24')

@@ -49,3 +49,12 @@ export function SubjectBadge({ subject }: { subject: string }) {
     <span className={`${shape} min-w-0 wrap-anywhere text-white ${toneFor(subject)}`}>{subject}</span>
   )
 }
+
+export function AccountBadge({ active }: { active: boolean }) {
+  return (
+    <Badge tone={active ? 'low' : 'high'}>
+      <span className={`size-2 rounded-full ${active ? 'bg-low' : 'bg-high'}`} />
+      {active ? 'Active' : 'Deactivated'}
+    </Badge>
+  )
+}

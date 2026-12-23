@@ -1,7 +1,9 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Lock } from 'lucide-react'
 import { useCallback } from 'react'
 import { Link, useParams } from 'react-router'
 import { ErrorState, LoadingState } from '../components/AsyncState'
+import { Avatar } from '../components/Avatar'
+import { AccountBadge, Badge } from '../components/Badge'
 import { EmptyState } from '../components/EmptyState'
 import { Page } from '../components/Page'
 import { TaskList } from '../components/TaskList'
@@ -25,18 +27,38 @@ function StudentTasks({ studentId }: { studentId: string }) {
 
   return (
     <Page
-      title={student?.name ?? 'Student tasks'}
+      back={
+        <Link
+          to="/admin/students"
+          className="mb-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg font-medium hover:underline lg:text-brand-dark"
+        >
+          <ArrowLeft aria-hidden="true" size={18} />
+          Back to students
+        </Link>
+      }
+      title={
+        student ? (
+          <span className="flex items-center gap-3">
+            <Avatar name={student.name} className="size-12 border-2 border-white/70 text-lg" />
+            {student.name}
+          </span>
+        ) : (
+          'Student tasks'
+        )
+      }
       subtitle={
-        student && `${student.email}, ${student.active ? 'active' : 'deactivated'}. Tasks are read-only.`
+        student && (
+          <span className="mt-2 flex flex-wrap items-center gap-2">
+            <span>{student.email}</span>
+            <AccountBadge active={student.active} />
+            <Badge tone="neutral">
+              <Lock aria-hidden="true" size={13} />
+              Read-only view
+            </Badge>
+          </span>
+        )
       }
     >
-      <Link
-        to="/admin/students"
-        className="-mt-2 mb-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg font-medium text-brand-dark hover:underline"
-      >
-        <ArrowLeft aria-hidden="true" size={18} />
-        Back to students
-      </Link>
       {error !== undefined ? (
         <ErrorState message={error} onRetry={retry} />
       ) : !data ? (
@@ -47,7 +69,9 @@ function StudentTasks({ studentId }: { studentId: string }) {
         <>
           <h2 className="sr-only">Tasks</h2>
           {data.tasks.length > 0 ? (
-            <TaskList tasks={sortTasks(data.tasks, 'dueDate')} />
+            <div className="lg:panel lg:p-5">
+              <TaskList tasks={sortTasks(data.tasks, 'dueDate')} />
+            </div>
           ) : (
             <EmptyState title="This student has no tasks" />
           )}

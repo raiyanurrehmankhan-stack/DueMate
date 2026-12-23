@@ -30,7 +30,7 @@ test('3: deactivating a student locks them out until activated', async ({ page }
   await expect(page.getByRole('button', { name: 'Deactivate Ayesha Khan' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Deactivate Ayesha Khan' }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Deactivate' }).click()
   await expect(page.getByText("Ayesha Khan's account deactivated.")).toBeVisible()
   await page.getByRole('button', { name: 'Sign out' }).click()
 
@@ -44,7 +44,7 @@ test('3: deactivating a student locks them out until activated', async ({ page }
   await signInAsAdmin(page)
   await navigate(page, 'Students')
   await page.getByRole('button', { name: 'Activate Ayesha Khan', exact: true }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Activate' }).click()
   await expect(page.getByRole('button', { name: 'Deactivate Ayesha Khan' })).toBeVisible()
   await page.getByRole('button', { name: 'Sign out' }).click()
   await signInAsStudent(page)

@@ -1,110 +1,124 @@
+import { ChevronDown } from 'lucide-react'
 import { useId } from 'react'
-import type { SortKey, TaskQuery } from '../types'
+import type { TaskQuery } from '../types'
 import { PRIORITIES } from '../utils/tasks'
-import { Button } from './Button'
-import { fieldClass } from './fieldStyles'
+import { SearchField } from './SearchField'
 
-interface FilterProps {
-  query: TaskQuery
-  onChange: (changes: Partial<TaskQuery>) => void
+interface FilterSelectProps<T extends string> {
+  label: string
+  /** Left padding that clears the label, which sits inside the box. */
+  inset: string
+  value: T
+  options: [value: T, text: string][]
+  onChange: (value: T) => void
 }
 
-/** Status buttons and search, shown above the list. */
-export function FilterBar({ query, onChange }: FilterProps) {
+/** A dropdown that reads "Label: choice". The select fills the box, so all of it can be clicked. */
+function FilterSelect<T extends string>(props: FilterSelectProps<T>) {
+  const { label, inset, value, options, onChange } = props
+  const id = useId()
   return (
-    <div role="search" className="grid gap-3.5">
-      <div role="group" aria-label="Status" className="flex gap-1.5">
-        {(['All', 'Pending', 'Done'] as const).map((status) => (
-          <Button
-            key={status}
-            variant={query.status === status ? 'primary' : 'outline'}
-            aria-pressed={query.status === status}
-            onClick={() => onChange({ status })}
-          >
-            {status}
-          </Button>
+    <div className="relative min-w-0">
+      <label
+        htmlFor={id}
+        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted after:content-[':']"
+      >
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value}
+        // The options come from the list above, so the value is always a T.
+        onChange={(event) => onChange(event.target.value as T)}
+        className={`min-h-10 w-full appearance-none rounded-lg border border-field bg-white py-2 pr-8 font-semibold text-ellipsis ${inset}`}
+      >
+        {options.map(([optionValue, text]) => (
+          <option key={optionValue} value={optionValue}>
+            {text}
+          </option>
         ))}
-      </div>
-      <input
-        type="search"
-        aria-label="Search by title or description"
-        placeholder="Search by title or description"
-        value={query.search}
-        onChange={(event) => onChange({ search: event.target.value })}
-        className={`${fieldClass} placeholder:text-muted`}
+      </select>
+      <ChevronDown
+        aria-hidden="true"
+        size={17}
+        className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-muted"
       />
     </div>
   )
 }
 
-const SORTS: Record<SortKey, string> = {
-  dueDate: 'Due date',
-  priority: 'Priority',
-  newest: 'Newest',
+interface FilterBarProps {
+  query: TaskQuery
+  onChange: (changes: Partial<TaskQuery>) => void
+  subjects: string[]
 }
 
-/** Priority, subject and sort: a side panel on wide screens, one compact row on small ones. */
-export function FilterPanel({ query, onChange, subjects }: FilterProps & { subjects: string[] }) {
-  const id = useId()
-  const labelClass = 'mb-0.5 block font-semibold'
-
+export function FilterBar({ query, onChange, subjects }: FilterBarProps) {
   return (
-    <section
-      aria-labelledby={`${id}-heading`}
-      className="grid grid-cols-3 gap-2 lg:grid-cols-1 lg:gap-2.5 lg:rounded-lg lg:border lg:border-line lg:bg-white lg:p-4"
-    >
-      <h2 id={`${id}-heading`} className="text-2xl font-bold max-lg:sr-only">
-        Filter and sort
-      </h2>
-      <div className="min-w-0">
-        <label htmlFor={`${id}-priority`} className={labelClass}>
-          Priority
-        </label>
-        <select
-          id={`${id}-priority`}
+    <div role="search" className="panel grid gap-3 p-3 sm:p-4">
+      <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))]">
+        <div className="col-span-full xl:col-span-1">
+          <SearchField
+            label="Search by title or description"
+            value={query.search}
+            onChange={(search) => onChange({ search })}
+          />
+        </div>
+        <FilterSelect
+          label="Status"
+          inset="pl-[4.3rem]"
+          value={query.status}
+          options={[
+            ['All', 'All'],
+            ['Pending', 'Pending'],
+            ['Done', 'Done'],
+          ]}
+          onChange={(status) => onChange({ status })}
+        />
+        <FilterSelect
+          label="Priority"
+          inset="pl-[4.8rem]"
           value={query.priority}
-          onChange={(event) => onChange({ priority: event.target.value as TaskQuery['priority'] })}
-          className={fieldClass}
-        >
-          <option>All</option>
-          {PRIORITIES.map((priority) => (
-            <option key={priority}>{priority}</option>
-          ))}
-        </select>
-      </div>
-      <div className="min-w-0">
-        <label htmlFor={`${id}-subject`} className={labelClass}>
-          Subject
-        </label>
-        <select
-          id={`${id}-subject`}
+          options={[['All', 'All'], ...PRIORITIES.map((name): [typeof name, string] => [name, name])]}
+          onChange={(priority) => onChange({ priority })}
+        />
+        <FilterSelect
+          label="Subject"
+          inset="pl-[4.9rem]"
           value={query.subject}
-          onChange={(event) => onChange({ subject: event.target.value })}
-          className={fieldClass}
-        >
-          <option value="">All</option>
-          {subjects.map((subject) => (
-            <option key={subject}>{subject}</option>
-          ))}
-        </select>
-      </div>
-      <div className="min-w-0">
-        <label htmlFor={`${id}-sort`} className={labelClass}>
-          Sort by
-        </label>
-        <select
-          id={`${id}-sort`}
+          options={[['', 'All'], ...subjects.map((name): [string, string] => [name, name])]}
+          onChange={(subject) => onChange({ subject })}
+        />
+        <FilterSelect
+          label="Sort"
+          inset="pl-[3.4rem]"
           value={query.sort}
-          onChange={(event) => onChange({ sort: event.target.value as SortKey })}
-          className={fieldClass}
-        >
-          {Object.entries(SORTS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+          options={[
+            ['dueDate', 'Due date'],
+            ['priority', 'Priority'],
+            ['newest', 'Newest'],
+          ]}
+          onChange={(sort) => onChange({ sort })}
+        />
       </div>
-    </section>
+      {subjects.length > 1 && (
+        <div role="group" aria-label="Quick subject filters" className="flex flex-wrap gap-2 max-lg:hidden">
+          {subjects.map((subject) => {
+            const pressed = query.subject === subject
+            return (
+              <button
+                key={subject}
+                type="button"
+                aria-pressed={pressed}
+                onClick={() => onChange({ subject: pressed ? '' : subject })}
+                className={`min-h-8 rounded-full border px-3 text-sm wrap-anywhere ${pressed ? 'border-brand bg-brand text-white' : 'border-line bg-white hover:border-field hover:bg-page'}`}
+              >
+                {subject}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
   )
 }

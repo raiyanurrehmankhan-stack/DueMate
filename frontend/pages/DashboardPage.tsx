@@ -33,7 +33,7 @@ function TaskPanel({ title, tasks, countNote, emptyTitle, emptyIcon, headerEnd }
   return (
     <section
       aria-labelledby={id}
-      className="min-w-0 lg:rounded-2xl lg:border lg:border-line lg:bg-white lg:p-5 lg:shadow-card"
+      className="min-w-0 lg:panel lg:p-5"
     >
       <div className="mb-3 flex min-h-10 items-center gap-2.5">
         <h2 id={id} className="text-xl font-bold">

@@ -1,3 +1,4 @@
+import { Trash2 } from 'lucide-react'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useAsyncData } from '../hooks/useAsyncData'
 import { TasksContext, type TasksContextValue } from '../hooks/useTasks'
@@ -93,7 +94,10 @@ export function TasksProvider({ studentId, children }: { studentId: string; chil
       )}
       {dialog?.kind === 'delete' && selected && (
         <ConfirmDialog
-          message={`Delete "${selected.title}"?`}
+          icon={Trash2}
+          title="Delete this task?"
+          message={`"${selected.title}" will be permanently removed from your list. This cannot be undone.`}
+          confirmLabel="Delete"
           onConfirm={() => deleteTask(selected)}
           onClose={closeDialog}
         />

@@ -1,3 +1,4 @@
+import { CalendarCheck } from 'lucide-react'
 import { useState } from 'react'
 import { AddTaskButton } from '../components/AddTaskButton'
 import { ErrorState, LoadingState } from '../components/AsyncState'
@@ -53,7 +54,7 @@ function CalendarContent() {
         {selectedTasks.length > 0 ? (
           <TaskList tasks={selectedTasks} actions={actions} />
         ) : (
-          <EmptyState title="Nothing due on this day" />
+          <EmptyState title="Nothing due on this day" icon={CalendarCheck} />
         )}
       </section>
     </>

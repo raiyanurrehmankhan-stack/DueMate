@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 
 interface PageProps {
+  /** A link shown above the title. */
+  back?: ReactNode
   title: ReactNode
   subtitle?: ReactNode
   /** Shown at the right of the header on wide screens. */
@@ -11,7 +13,7 @@ interface PageProps {
 }
 
 /** The heading and content area shared by every signed-in page. */
-export function Page({ title, subtitle, action, banner = false, children }: PageProps) {
+export function Page({ back, title, subtitle, action, banner = false, children }: PageProps) {
   return (
     <>
       <header
@@ -26,6 +28,7 @@ export function Page({ title, subtitle, action, banner = false, children }: Page
           </div>
         )}
         <div className="relative min-w-0">
+          {back}
           <h1 className="text-2xl leading-tight font-bold wrap-anywhere lg:text-[1.75rem]">{title}</h1>
           {subtitle && (
             <p className={`mt-1 wrap-anywhere ${banner ? '' : 'lg:text-muted'}`}>{subtitle}</p>

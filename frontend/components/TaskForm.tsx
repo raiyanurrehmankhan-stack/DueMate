@@ -1,3 +1,4 @@
+import { Check, FilePen, FilePlus } from 'lucide-react'
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { Priority, Status, Task, TaskInput } from '../types'
 import { errorMessage } from '../utils/errors'
@@ -5,6 +6,12 @@ import { PRIORITIES, TITLE_MAX, validateTask, type TaskErrors } from '../utils/t
 import { Button } from './Button'
 import { fieldClass } from './fieldStyles'
 import { Modal } from './Modal'
+
+const PRIORITY_STYLE: Record<Priority, { label: string; dot: string }> = {
+  High: { label: 'text-high-text has-checked:bg-high-tint ring-high', dot: 'bg-high' },
+  Medium: { label: 'text-medium-text has-checked:bg-medium-tint ring-medium', dot: 'bg-medium' },
+  Low: { label: 'text-low-text has-checked:bg-low-tint ring-low', dot: 'bg-low' },
+}
 
 const BLANK: TaskInput = {
   title: '',
@@ -26,7 +33,7 @@ interface FieldProps {
 function Field({ id, label, optional, error, children }: FieldProps) {
   return (
     <div>
-      <label htmlFor={id} className="mb-0.5 block font-semibold">
+      <label htmlFor={id} className="mb-1 block font-medium">
         {label}
         {optional && <span className="font-normal text-muted"> (optional)</span>}
       </label>
@@ -96,8 +103,21 @@ export function TaskForm({ task, subjects, onSave, onClose }: TaskFormProps) {
   }
 
   return (
-    <Modal title={task ? 'Edit task' : 'Add task'} onClose={onClose}>
-      <form ref={formRef} noValidate onSubmit={submit} className="mt-3 grid gap-2.5">
+    <Modal
+      title={task ? 'Edit task' : 'Add new task'}
+      icon={task ? FilePen : FilePlus}
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button type="submit" form={`${id}-form`} variant="primary" disabled={saving}>
+            <Check aria-hidden="true" size={18} />
+            {task ? 'Save changes' : 'Add task'}
+          </Button>
+        </>
+      }
+    >
+      <form id={`${id}-form`} ref={formRef} noValidate onSubmit={submit} className="grid gap-4">
         <Field id={`${id}-title`} label="Title" error={errors.title}>
           <input
             {...control('title')}
@@ -130,25 +150,37 @@ export function TaskForm({ task, subjects, onSave, onClose }: TaskFormProps) {
             ))}
           </datalist>
         </Field>
-        <Field id={`${id}-dueDate`} label="Due date" error={errors.dueDate}>
-          <input
-            {...control('dueDate')}
-            type="date"
-            required
-            max="9999-12-31"
-            onChange={(event) => change('dueDate', event.target.value)}
-          />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field id={`${id}-priority`} label="Priority">
-            <select
-              {...control('priority')}
-              onChange={(event) => change('priority', event.target.value as Priority)}
-            >
-              {PRIORITIES.map((priority) => (
-                <option key={priority}>{priority}</option>
-              ))}
-            </select>
+        <fieldset>
+          <legend className="mb-1 font-medium">Priority</legend>
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            {PRIORITIES.map((priority) => (
+              <label
+                key={priority}
+                className={`relative flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-field bg-white font-medium has-checked:border-transparent has-checked:ring-2 has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-brand ${PRIORITY_STYLE[priority].label}`}
+              >
+                <input
+                  type="radio"
+                  name="priority"
+                  value={priority}
+                  checked={values.priority === priority}
+                  onChange={() => change('priority', priority)}
+                  className="sr-only"
+                />
+                <span className={`size-2.5 rounded-full ${PRIORITY_STYLE[priority].dot}`} />
+                {priority}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id={`${id}-dueDate`} label="Due date" error={errors.dueDate}>
+            <input
+              {...control('dueDate')}
+              type="date"
+              required
+              max="9999-12-31"
+              onChange={(event) => change('dueDate', event.target.value)}
+            />
           </Field>
           <Field id={`${id}-status`} label="Status">
             <select
@@ -165,12 +197,6 @@ export function TaskForm({ task, subjects, onSave, onClose }: TaskFormProps) {
             {saveError}
           </p>
         )}
-        <div className="mt-1 flex gap-1.5">
-          <Button type="submit" variant="primary" disabled={saving}>
-            {task ? 'Save changes' : 'Add task'}
-          </Button>
-          <Button onClick={onClose}>Cancel</Button>
-        </div>
       </form>
     </Modal>
   )

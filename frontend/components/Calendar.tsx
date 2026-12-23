@@ -1,16 +1,16 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Priority, Task } from '../types'
 import { formatLongDate, monthWeeks, parseISODate } from '../utils/dates'
-import { isOverdue } from '../utils/tasks'
+import { isOverdue, PRIORITIES } from '../utils/tasks'
 import { Button } from './Button'
 
-const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const VISIBLE_PER_DAY = 2
 
-const EDGE: Record<Priority, string> = {
-  High: 'border-high',
-  Medium: 'border-medium',
-  Low: 'border-low',
+const PRIORITY_STYLE: Record<Priority, { chip: string; dot: string }> = {
+  High: { chip: 'bg-high-tint text-high-text', dot: 'bg-high' },
+  Medium: { chip: 'bg-medium-tint text-medium-text', dot: 'bg-medium' },
+  Low: { chip: 'bg-low-tint text-low-text', dot: 'bg-low' },
 }
 
 interface CalendarProps {
@@ -29,29 +29,33 @@ export function Calendar(props: CalendarProps) {
   const { year, month, today, selected, tasksByDate, onMonthChange, onSelect, onOpenTask } = props
   const label = new Date(year, month, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
 
-  function renderDay(date: string) {
+  function renderDay(date: string, weekend: boolean) {
     const tasks = tasksByDate.get(date) ?? []
     const count = `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}`
     const hidden = tasks.length - VISIBLE_PER_DAY
     const isToday = date === today
+    const day = parseISODate(date)
+    const background = isToday ? 'bg-brand-tint/60' : weekend ? 'bg-page/70' : 'bg-white'
 
     return (
-      <div className="flex h-full min-h-14 flex-col md:min-h-28 md:gap-1 md:p-1">
+      <div
+        className={`flex h-full min-h-14 flex-col rounded-lg border md:min-h-28 md:gap-1 md:p-1.5 ${background} ${date === selected ? 'border-brand ring-1 ring-brand' : 'border-line'}`}
+      >
         <button
           type="button"
           onClick={() => onSelect(date)}
           aria-pressed={date === selected}
           aria-current={isToday ? 'date' : undefined}
           aria-label={`${formatLongDate(date)}, ${count}`}
-          className="flex w-full flex-1 flex-col items-center gap-0.5 rounded-md pt-1 hover:bg-page focus-visible:-outline-offset-2 md:flex-none md:items-start md:p-0.5"
+          className="flex w-full flex-1 flex-col items-center gap-0.5 rounded-md pt-1 hover:bg-brand-tint focus-visible:-outline-offset-2 md:flex-none md:items-end md:pt-0"
         >
           <span
-            className={`grid size-7 place-items-center rounded-full tabular-nums ${isToday ? 'bg-brand font-bold text-white' : ''}`}
+            className={`grid size-7 place-items-center rounded-full text-[15px] tabular-nums ${isToday ? 'bg-brand font-bold text-white' : day.getMonth() === month ? 'font-medium' : 'text-muted'}`}
           >
-            {parseISODate(date).getDate()}
+            {day.getDate()}
           </span>
           {tasks.length > 0 && (
-            <span className="rounded bg-ink px-1.5 text-xs font-semibold text-white md:hidden">
+            <span className="rounded-full bg-navy px-1.5 text-xs font-semibold text-white md:hidden">
               {tasks.length}
             </span>
           )}
@@ -64,15 +68,15 @@ export function Calendar(props: CalendarProps) {
                   type="button"
                   onClick={() => onOpenTask(task)}
                   title={task.title}
-                  className={`block w-full rounded-sm border-l-4 bg-page px-1.5 py-0.5 text-left text-[13px] leading-tight hover:bg-line ${EDGE[task.priority]}`}
+                  className={`block w-full rounded-md px-2 py-1 text-left text-[13px] leading-tight hover:brightness-95 ${PRIORITY_STYLE[task.priority].chip}`}
                 >
-                  <span className={`block truncate font-semibold ${task.status === 'Done' ? 'text-muted line-through' : ''}`}>
+                  <span className={`block truncate font-semibold ${task.status === 'Done' ? 'line-through' : ''}`}>
                     {task.title}
                   </span>
                   <span className="block text-xs">
                     {task.priority}
                     {task.status === 'Done' && ', done'}
-                    {isOverdue(task, today) && <span className="font-semibold text-danger">, overdue</span>}
+                    {isOverdue(task, today) && ', overdue'}
                   </span>
                 </button>
               </li>
@@ -83,7 +87,7 @@ export function Calendar(props: CalendarProps) {
                   type="button"
                   onClick={() => onSelect(date)}
                   aria-label={`Show all ${count} on ${formatLongDate(date)}`}
-                  className="rounded-sm px-1 text-[13px] text-brand underline"
+                  className="min-h-6 rounded-sm px-1 text-[13px] text-brand-dark underline"
                 >
                   {hidden} more
                 </button>
@@ -96,50 +100,51 @@ export function Calendar(props: CalendarProps) {
   }
 
   return (
-    <section aria-label="Month calendar">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 aria-live="polite" className="text-2xl font-bold">
-          {label}
-        </h2>
-        <div className="flex gap-1.5">
-          <Button onClick={() => onMonthChange(-1)} aria-label="Previous month">
-            <ChevronLeft aria-hidden="true" size={18} />
-            <span className="max-sm:hidden">Previous</span>
+    <section aria-label="Month calendar" className="panel overflow-hidden">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line p-3 sm:px-5 sm:py-4">
+        <div className="flex gap-2">
+          <Button onClick={() => onMonthChange(-1)} aria-label="Previous month" className="w-10 px-0!">
+            <ChevronLeft aria-hidden="true" size={20} />
           </Button>
-          <Button onClick={() => onMonthChange(1)} aria-label="Next month">
-            <span className="max-sm:hidden">Next</span>
-            <ChevronRight aria-hidden="true" size={18} />
+          <Button onClick={() => onMonthChange(1)} aria-label="Next month" className="w-10 px-0!">
+            <ChevronRight aria-hidden="true" size={20} />
           </Button>
         </div>
+        <h2 aria-live="polite" className="text-xl font-bold sm:text-2xl">
+          {label}
+        </h2>
+        <ul aria-label="Priority colours" className="ml-auto flex gap-4 text-sm text-muted max-md:hidden">
+          {PRIORITIES.map((priority) => (
+            <li key={priority} className="flex items-center gap-1.5">
+              <span className={`size-2.5 rounded-full ${PRIORITY_STYLE[priority].dot}`} />
+              {priority}
+            </li>
+          ))}
+        </ul>
       </div>
-      <div className="overflow-hidden rounded-lg border border-line bg-white">
-        {/* Fixed height on the table lets each cell's contents fill the row. */}
-        <table className="h-px w-full table-fixed border-collapse">
-          <thead>
-            <tr>
-              {WEEKDAYS.map((day) => (
-                <th key={day} scope="col" abbr={day} className="py-2 text-[13px] font-semibold">
-                  {day.slice(0, 3)}
-                </th>
+      {/* A fixed height on the table lets each day fill its row. */}
+      <table className="h-px w-full table-fixed border-separate border-spacing-1 p-1 md:border-spacing-2 md:p-2">
+        <thead>
+          <tr>
+            {WEEKDAYS.map((day) => (
+              <th key={day} scope="col" abbr={day} className="py-1.5 text-sm font-medium text-muted">
+                {day.slice(0, 3)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {monthWeeks(year, month).map((week) => (
+            <tr key={week[0]}>
+              {week.map((date, day) => (
+                <td key={date} className="h-full p-0 align-top">
+                  {renderDay(date, day === 0 || day === 6)}
+                </td>
               ))}
             </tr>
-          </thead>
-          <tbody>
-            {monthWeeks(year, month).map((week, index) => (
-              <tr key={index}>
-                {week.map((date, day) => (
-                  <td
-                    key={day}
-                    className={`h-full border-t border-line p-0 align-top not-first:border-l ${date ? '' : 'bg-page/60'} ${date && date === selected ? 'shadow-[inset_0_0_0_2px_var(--color-brand)]' : ''}`}
-                  >
-                    {date && renderDay(date)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </table>
     </section>
   )
 }

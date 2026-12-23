@@ -30,17 +30,19 @@ export function formatLongDate(iso: string): string {
   })
 }
 
-/** Weeks of a month, Monday first. Days outside the month are null. `month` is 0 to 11. */
-export function monthWeeks(year: number, month: number): (string | null)[][] {
-  const leading = (new Date(year, month, 1).getDay() + 6) % 7
+/**
+ * The weeks needed to show a month, Sunday first. The first and last weeks are filled
+ * with days from the neighbouring months. `month` is 0 to 11.
+ */
+export function monthWeeks(year: number, month: number): string[][] {
+  const leading = new Date(year, month, 1).getDay()
   const dayCount = new Date(year, month + 1, 0).getDate()
-  const cells: (string | null)[] = Array<null>(leading).fill(null)
-  for (let day = 1; day <= dayCount; day++) cells.push(toISODate(new Date(year, month, day)))
-  while (cells.length % 7 !== 0) cells.push(null)
-
-  const weeks: (string | null)[][] = []
-  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7))
-  return weeks
+  const weekCount = Math.ceil((leading + dayCount) / 7)
+  return Array.from({ length: weekCount }, (_, week) =>
+    Array.from({ length: 7 }, (_, day) =>
+      toISODate(new Date(year, month, 1 - leading + week * 7 + day)),
+    ),
+  )
 }
 
 /** "today", "tomorrow", "yesterday" or a short date such as "26 Dec 2026". */

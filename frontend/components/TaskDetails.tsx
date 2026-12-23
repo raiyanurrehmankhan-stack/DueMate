@@ -1,19 +1,11 @@
-import type { ReactNode } from 'react'
+import { CalendarDays, Check, Pencil, Trash2, Undo2 } from 'lucide-react'
 import { useToday } from '../hooks/useToday'
 import type { Task, TaskActions } from '../types'
 import { formatLongDate } from '../utils/dates'
+import { isDueToday } from '../utils/tasks'
+import { Badge, PriorityBadge, StatusBadge, SubjectBadge } from './Badge'
 import { Button } from './Button'
-import { DueBadge } from './DueBadge'
 import { Modal } from './Modal'
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[6.5rem_1fr] gap-2 py-2">
-      <dt className="font-semibold">{label}</dt>
-      <dd className="min-w-0 wrap-anywhere whitespace-pre-line">{children}</dd>
-    </div>
-  )
-}
 
 interface TaskDetailsProps {
   task: Task
@@ -23,36 +15,52 @@ interface TaskDetailsProps {
 
 export function TaskDetails({ task, actions, onClose }: TaskDetailsProps) {
   const today = useToday()
+  const done = task.status === 'Done'
+  const ToggleIcon = done ? Undo2 : Check
   const created = new Date(task.createdAt).toLocaleString('en-GB', {
     dateStyle: 'medium',
     timeStyle: 'short',
   })
 
   return (
-    <Modal title={task.title} onClose={onClose}>
-      <dl className="mt-3 divide-y divide-line border-y border-line">
-        <Row label="Description">
-          {task.description || <span className="text-muted">No description</span>}
-        </Row>
-        <Row label="Subject">{task.subject}</Row>
-        <Row label="Priority">{task.priority}</Row>
-        <Row label="Due date">
-          {formatLongDate(task.dueDate)} <DueBadge task={task} today={today} />
-        </Row>
-        <Row label="Status">
-          <span role="status">{task.status}</span>
-        </Row>
-        <Row label="Created">{created}</Row>
-      </dl>
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        <Button onClick={() => actions.toggleStatus(task)}>
-          {task.status === 'Done' ? 'Mark pending' : 'Mark done'}
-        </Button>
-        <Button onClick={() => actions.openEdit(task)}>Edit</Button>
-        <Button variant="danger" onClick={() => actions.requestDelete(task)}>
-          Delete
-        </Button>
+    <Modal
+      title={task.title}
+      accent={task.priority}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="danger" onClick={() => actions.requestDelete(task)} className="mr-auto">
+            <Trash2 aria-hidden="true" size={18} className="max-sm:hidden" />
+            Delete
+          </Button>
+          <Button onClick={() => actions.openEdit(task)}>
+            <Pencil aria-hidden="true" size={17} className="max-sm:hidden" />
+            Edit
+          </Button>
+          <Button variant="primary" onClick={() => actions.toggleStatus(task)}>
+            <ToggleIcon aria-hidden="true" size={18} className="max-sm:hidden" />
+            {done ? 'Mark pending' : 'Mark done'}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <SubjectBadge subject={task.subject} />
+        <PriorityBadge priority={task.priority} />
+        <span role="status">
+          <StatusBadge task={task} today={today} />
+        </span>
       </div>
+      <p className="mt-5 flex flex-wrap items-center gap-2">
+        <CalendarDays aria-hidden="true" size={20} className="text-muted" />
+        Due {formatLongDate(task.dueDate)}
+        {isDueToday(task, today) && <Badge tone="neutral">Due today</Badge>}
+      </p>
+      <h3 className="mt-5 font-semibold">Description</h3>
+      <p className="mt-1 wrap-anywhere whitespace-pre-line text-muted">
+        {task.description || 'No description'}
+      </p>
+      <p className="mt-5 text-[13px] text-muted">Created {created}</p>
     </Modal>
   )
 }
