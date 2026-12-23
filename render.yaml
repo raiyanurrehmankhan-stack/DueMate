@@ -3,8 +3,10 @@
 services:
   - type: web
     name: duemate-api
+    branch: main
     runtime: node
     plan: free
+    region: virginia
     rootDir: backend
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
@@ -20,7 +22,7 @@ services:
       - key: JWT_EXPIRES_IN
         value: 1d
       - key: TRUST_PROXY_HOPS
-        value: "1"
+        value: "3"
       - key: DATABASE_URL
         sync: false
       - key: CLIENT_URL
@@ -28,6 +30,7 @@ services:
 
   - type: web
     name: duemate-web
+    branch: main
     runtime: static
     rootDir: frontend
     buildCommand: npm ci && npm run build
