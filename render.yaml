@@ -3,6 +3,7 @@
 services:
   - type: web
     name: duemate-api
+    branch: main
     runtime: node
     plan: free
     region: virginia
@@ -29,6 +30,7 @@ services:
 
   - type: web
     name: duemate-web
+    branch: main
     runtime: static
     rootDir: frontend
     buildCommand: npm ci && npm run build

@@ -31,6 +31,12 @@ Nothing deploys by itself. [`render.yaml`](../../render.yaml) describes two serv
 
 Do not add `ADMIN_EMAIL` or `ADMIN_PASSWORD` to Render. Only the seed script uses them.
 
+## A separate database login for the server
+
+The deployed server uses its own login, `duemate_app`, which can only reach DueMate's two tables. To make one, run
+[`db/app-role.sql`](../db/app-role.sql) in Supabase's SQL editor and give it a password there. In the Session pooler
+address, use the name `duemate_app.<project id>` in place of `postgres.<project id>`.
+
 ## Good to know
 
 - Render needs a payment method on the account, even for free services.
