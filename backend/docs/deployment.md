@@ -26,7 +26,7 @@ Nothing deploys by itself. [`render.yaml`](../../render.yaml) describes two serv
 | `JWT_SECRET` | API | Secret. Render generates it |
 | `JWT_EXPIRES_IN` | API | `1d` |
 | `CLIENT_URL` | API | The website's address |
-| `TRUST_PROXY_HOPS` | API | `1` |
+| `TRUST_PROXY_HOPS` | API | `3` |
 | `VITE_API_URL` | Website | The API's address |
 
 Do not add `ADMIN_EMAIL` or `ADMIN_PASSWORD` to Render. Only the seed script uses them.
@@ -43,5 +43,7 @@ address, use the name `duemate_app.<project id>` in place of `postgres.<project 
 - Use the Session pooler address. Supabase's direct address needs IPv6 on most plans.
 - On free plans, the API sleeps when unused, so the first request can take about a minute. A free Supabase
   project also pauses when unused, and may need waking in its dashboard.
-- `TRUST_PROXY_HOPS` tells the rate limits which address is the visitor's. Render recommends trusting one proxy,
-  but does not document the exact number, so check after deploying that the limits treat visitors separately.
+- `TRUST_PROXY_HOPS` tells the rate limits which address is the visitor's. Tests on the live service in December 2026
+  showed that 3 is right for Render: with 1, visitors were mixed together, and with 4, a visitor could fake their address.
+- The number in Supabase's pooler address, such as `aws-2-us-east-1`, differs between projects. A wrong one gives
+  "tenant/user not found". Copy the address from Supabase's **Connect** window.
