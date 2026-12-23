@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { AddTaskButton } from '../components/AddTaskButton'
 import { ErrorState, LoadingState } from '../components/AsyncState'
 import { Calendar } from '../components/Calendar'
 import { EmptyState } from '../components/EmptyState'
+import { Page } from '../components/Page'
 import { TaskList } from '../components/TaskList'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useTasks } from '../hooks/useTasks'
@@ -10,8 +12,7 @@ import type { Task } from '../types'
 import { formatLongDate, parseISODate, toISODate } from '../utils/dates'
 import { sortTasks } from '../utils/tasks'
 
-export function CalendarPage() {
-  usePageTitle('Calendar')
+function CalendarContent() {
   const { tasks, error, retry, actions } = useTasks()
   const today = useToday()
   // The visible month is always the month of the selected day.
@@ -35,7 +36,6 @@ export function CalendarPage() {
 
   return (
     <>
-      <h1 className="sr-only">Calendar</h1>
       <Calendar
         year={shown.getFullYear()}
         month={shown.getMonth()}
@@ -57,5 +57,14 @@ export function CalendarPage() {
         )}
       </section>
     </>
+  )
+}
+
+export function CalendarPage() {
+  usePageTitle('Calendar')
+  return (
+    <Page title="Calendar" subtitle="See your deadlines by month" action={<AddTaskButton />}>
+      <CalendarContent />
+    </Page>
   )
 }

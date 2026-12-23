@@ -11,7 +11,8 @@ import {
 
 test.beforeEach(async ({ page }) => {
   await signInAsStudent(page)
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Welcome back, Ayesha!' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Today' })).toBeVisible()
 })
 
 test('1, 15: dashboard shows counts, Today and Upcoming', async ({ page }) => {
@@ -56,7 +57,9 @@ test('2, 8, 9, 10: a task can be added from every page, with validation', async 
   await expect(form).toHaveCount(0)
   await expect(page.getByText('"Book study room" added.')).toBeVisible()
   await expectSummary(page, { Pending: 6, 'Due today': 2 })
-  await expect(card(page, 'Book study room')).toContainText('High priority, due 2026-12-23, pending')
+  await expect(card(page, 'Book study room')).toContainText('High priority')
+  await expect(card(page, 'Book study room')).toContainText('Due today')
+  await expect(card(page, 'Book study room')).toContainText('Pending')
   await expect(card(page, 'Book study room')).toContainText('Databases')
 
   await page.reload()
@@ -116,7 +119,8 @@ test('5: a task can be edited, or the edit cancelled', async ({ page }) => {
   await form.getByLabel('Due date').fill('2027-01-05')
   await form.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByText('"Finish lab report" saved.')).toBeVisible()
-  await expect(card(page, 'Finish lab report')).toContainText('Low priority, due 2027-01-05, pending')
+  await expect(card(page, 'Finish lab report')).toContainText('Low priority')
+  await expect(card(page, 'Finish lab report')).toContainText('Due 5 Jan 2027')
   await page.reload()
   await expect(card(page, 'Finish lab report')).toBeVisible()
 })
@@ -148,8 +152,9 @@ test('7: one click marks a task done or pending', async ({ page }) => {
   await navigate(page, 'Tasks')
   await page.reload()
   await page.getByRole('button', { name: 'Mark pending: Finish web lab report' }).click()
-  await expect(card(page, 'Finish web lab report')).toContainText('pending')
-  await expect(page.getByRole('banner')).toContainText('5 pending tasks')
+  await expect(card(page, 'Finish web lab report')).toContainText('Pending')
+  await navigate(page, 'Dashboard')
+  await expectSummary(page, { Pending: 5 })
 })
 
 test('11, 12, 13: search and filters narrow the list and combine', async ({ page }) => {

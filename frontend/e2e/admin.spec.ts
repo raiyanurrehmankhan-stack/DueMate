@@ -13,9 +13,9 @@ test('1: overview counts students and tasks', async ({ page }) => {
 test('2: the student list can be searched', async ({ page }) => {
   await signInAsAdmin(page)
   await navigate(page, 'Students')
-  await expect(page.getByRole('listitem')).toHaveCount(4)
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(4)
   await page.getByRole('searchbox').fill('MEI')
-  await expect(page.getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1)
   await page.getByRole('searchbox').fill('daniel.osei@')
   await expect(page.getByRole('heading', { name: 'Daniel Osei' })).toBeVisible()
   await page.getByRole('searchbox').fill('zzz')
@@ -48,7 +48,7 @@ test('3: deactivating a student locks them out until activated', async ({ page }
   await expect(page.getByRole('button', { name: 'Deactivate Ayesha Khan' })).toBeVisible()
   await page.getByRole('button', { name: 'Sign out' }).click()
   await signInAsStudent(page)
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Welcome back, Ayesha!' })).toBeVisible()
 })
 
 test('4: a student\'s tasks are read-only', async ({ page }) => {

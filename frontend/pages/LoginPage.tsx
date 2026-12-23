@@ -77,7 +77,7 @@ export function LoginPage() {
             </Button>
           </div>
           {signInError && (
-            <p role="alert" className="mt-3 text-sm text-high">
+            <p role="alert" className="mt-3 text-sm text-danger">
               {signInError}
             </p>
           )}

@@ -1,4 +1,6 @@
+import { CircleAlert, ClipboardCheck, UserCheck, Users } from 'lucide-react'
 import { ErrorState, LoadingState } from '../components/AsyncState'
+import { Page } from '../components/Page'
 import { SummaryCard } from '../components/SummaryCard'
 import { useAsyncData } from '../hooks/useAsyncData'
 import { usePageTitle } from '../hooks/usePageTitle'
@@ -12,26 +14,37 @@ const loadOverview = async () => {
   return { students, tasks }
 }
 
-export function AdminOverviewPage() {
-  usePageTitle('Overview')
+function OverviewContent() {
   const { data, error, retry } = useAsyncData(loadOverview)
   const today = useToday()
 
   if (error !== undefined) return <ErrorState message={error} onRetry={retry} />
   if (!data) return <LoadingState label="Loading overview" />
 
+  const active = data.students.filter((student) => student.active).length
+  const { overdue } = summarise(data.tasks, today)
+
   return (
-    <>
-      <h1 className="text-2xl font-bold">Overview</h1>
-      <dl className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <SummaryCard label="Total students" value={data.students.length} />
-        <SummaryCard
-          label="Active students"
-          value={data.students.filter((student) => student.active).length}
-        />
-        <SummaryCard label="Total tasks" value={data.tasks.length} />
-        <SummaryCard label="Overdue tasks" value={summarise(data.tasks, today).overdue} warn />
-      </dl>
-    </>
+    <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
+      <SummaryCard label="Total students" value={data.students.length} hint="All accounts" icon={Users} tone="blue" />
+      <SummaryCard label="Active students" value={active} hint="Can sign in" icon={UserCheck} tone="mint" />
+      <SummaryCard label="Total tasks" value={data.tasks.length} hint="Across all students" icon={ClipboardCheck} tone="amber" />
+      <SummaryCard
+        label="Overdue tasks"
+        value={overdue}
+        hint={overdue > 0 ? 'Past the due date' : 'All caught up'}
+        icon={CircleAlert}
+        tone="coral"
+      />
+    </dl>
+  )
+}
+
+export function AdminOverviewPage() {
+  usePageTitle('Overview')
+  return (
+    <Page title="Overview" subtitle="Students and tasks at a glance">
+      <OverviewContent />
+    </Page>
   )
 }

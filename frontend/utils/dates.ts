@@ -42,3 +42,15 @@ export function monthWeeks(year: number, month: number): (string | null)[][] {
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7))
   return weeks
 }
+
+/** "today", "tomorrow", "yesterday" or a short date such as "26 Dec 2026". */
+export function formatDueDate(iso: string, today: string): string {
+  if (iso === today) return 'today'
+  if (iso === addDays(today, 1)) return 'tomorrow'
+  if (iso === addDays(today, -1)) return 'yesterday'
+  return parseISODate(iso).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+}

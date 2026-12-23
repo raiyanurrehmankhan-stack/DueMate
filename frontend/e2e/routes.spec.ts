@@ -14,10 +14,10 @@ test('signed-out visitors are sent to sign in', async ({ page }) => {
 test('students reach their pages and not the admin pages', async ({ page }) => {
   await signInAsStudent(page)
   await expect(page).toHaveURL('/')
-  for (const [label, url] of [['Tasks', '/tasks'], ['Calendar', '/calendar'], ['Dashboard', '/']]) {
+  for (const [label, url] of [['Tasks', '/tasks'], ['Calendar', '/calendar'], ['Dashboard', '/']] as const) {
     await navigate(page, label)
     await expect(page).toHaveURL(url)
-    await expect(page.getByRole('heading', { level: 1, name: label })).toBeAttached()
+    await expect(page.getByRole('heading', { level: 1, name: label === 'Dashboard' ? 'Welcome back' : label })).toBeAttached()
   }
   for (const route of [...ADMIN_ROUTES, '/login']) {
     await page.goto(route)

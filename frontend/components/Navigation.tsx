@@ -1,5 +1,4 @@
 import type { LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
 
 export interface NavItem {
@@ -10,16 +9,18 @@ export interface NavItem {
   end?: boolean
 }
 
-export function TopNavigation({ items }: { items: NavItem[] }) {
+/** Sidebar links, for wide screens. */
+export function SideNavigation({ items }: { items: NavItem[] }) {
   return (
-    <nav aria-label="Main" className="hidden gap-1 md:flex">
-      {items.map(({ to, label, end }) => (
+    <nav aria-label="Main" className="grid gap-1.5">
+      {items.map(({ to, label, icon: Icon, end }) => (
         <NavLink
           key={to}
           to={to}
           end={end}
-          className="flex min-h-9 items-center rounded-md px-3 text-ink hover:bg-line/60 aria-[current=page]:font-semibold aria-[current=page]:text-brand aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-6"
+          className="flex min-h-11 items-center gap-3 rounded-lg border border-l-4 border-transparent px-3 font-medium text-white hover:bg-white/10 aria-[current=page]:border-sky aria-[current=page]:bg-white/20 aria-[current=page]:font-semibold"
         >
+          <Icon aria-hidden="true" size={21} className="text-[#a8dcfb]" />
           {label}
         </NavLink>
       ))}
@@ -27,22 +28,25 @@ export function TopNavigation({ items }: { items: NavItem[] }) {
   )
 }
 
-export const bottomItemClass =
-  'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs text-muted focus-visible:-outline-offset-2 aria-[current=page]:font-semibold aria-[current=page]:text-brand'
-
-export function BottomNavigation({ items, action }: { items: NavItem[]; action?: ReactNode }) {
+/** Links fixed to the bottom of small screens. */
+export function BottomNavigation({ items }: { items: NavItem[] }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-10 flex rounded-t-2xl border-t border-line bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_10px_rgb(11_42_111/0.08)] lg:hidden"
     >
       {items.map(({ to, label, icon: Icon, end }) => (
-        <NavLink key={to} to={to} end={end} className={bottomItemClass}>
-          <Icon aria-hidden="true" size={22} />
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          className="group flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 rounded-t-2xl text-[13px] text-muted focus-visible:-outline-offset-4 aria-[current=page]:font-semibold aria-[current=page]:text-brand-dark"
+        >
+          <Icon aria-hidden="true" size={23} />
           {label}
+          <span className="size-1 rounded-full bg-brand opacity-0 group-aria-[current=page]:opacity-100" />
         </NavLink>
       ))}
-      {action}
     </nav>
   )
 }

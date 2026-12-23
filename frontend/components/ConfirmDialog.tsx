@@ -28,7 +28,7 @@ export function ConfirmDialog({ message, onConfirm, onClose }: ConfirmDialogProp
   return (
     <Modal alert title={message} onClose={onClose}>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-high">
+        <p role="alert" className="mt-2 text-sm text-danger">
           {error}
         </p>
       )}

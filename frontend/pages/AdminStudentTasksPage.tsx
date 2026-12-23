@@ -3,6 +3,7 @@ import { useCallback } from 'react'
 import { Link, useParams } from 'react-router'
 import { ErrorState, LoadingState } from '../components/AsyncState'
 import { EmptyState } from '../components/EmptyState'
+import { Page } from '../components/Page'
 import { TaskList } from '../components/TaskList'
 import { useAsyncData } from '../hooks/useAsyncData'
 import { usePageTitle } from '../hooks/usePageTitle'
@@ -20,43 +21,43 @@ function StudentTasks({ studentId }: { studentId: string }) {
     return { student, tasks }
   }, [studentId])
   const { data, error, retry } = useAsyncData(load)
-
-  if (error !== undefined) return <ErrorState message={error} onRetry={retry} />
-  if (!data) return <LoadingState label="Loading tasks" />
-
-  const { student, tasks } = data
-  if (!student) {
-    return <EmptyState title="Student not found">This student does not exist.</EmptyState>
-  }
+  const student = data?.student
 
   return (
-    <>
-      <h1 className="text-2xl font-bold wrap-anywhere">{student.name}</h1>
-      <p className="mb-4 text-muted wrap-anywhere">
-        {student.email}, {student.active ? 'active' : 'deactivated'}. Tasks are read-only.
-      </p>
-      <h2 className="sr-only">Tasks</h2>
-      {tasks.length > 0 ? (
-        <TaskList tasks={sortTasks(tasks, 'dueDate')} />
+    <Page
+      title={student?.name ?? 'Student tasks'}
+      subtitle={
+        student && `${student.email}, ${student.active ? 'active' : 'deactivated'}. Tasks are read-only.`
+      }
+    >
+      <Link
+        to="/admin/students"
+        className="-mt-2 mb-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg font-medium text-brand-dark hover:underline"
+      >
+        <ArrowLeft aria-hidden="true" size={18} />
+        Back to students
+      </Link>
+      {error !== undefined ? (
+        <ErrorState message={error} onRetry={retry} />
+      ) : !data ? (
+        <LoadingState label="Loading tasks" />
+      ) : !student ? (
+        <EmptyState title="Student not found">This student does not exist.</EmptyState>
       ) : (
-        <EmptyState title="This student has no tasks" />
+        <>
+          <h2 className="sr-only">Tasks</h2>
+          {data.tasks.length > 0 ? (
+            <TaskList tasks={sortTasks(data.tasks, 'dueDate')} />
+          ) : (
+            <EmptyState title="This student has no tasks" />
+          )}
+        </>
       )}
-    </>
+    </Page>
   )
 }
 
 export function AdminStudentTasksPage() {
   const { id = '' } = useParams()
-  return (
-    <>
-      <Link
-        to="/admin/students"
-        className="mb-2 -ml-1 inline-flex min-h-9 items-center gap-1 rounded-md px-1 text-brand hover:underline"
-      >
-        <ArrowLeft aria-hidden="true" size={16} />
-        All students
-      </Link>
-      <StudentTasks key={id} studentId={id} />
-    </>
-  )
+  return <StudentTasks key={id} studentId={id} />
 }

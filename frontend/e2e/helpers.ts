@@ -44,6 +44,6 @@ export const titles = (page: Page) => page.getByRole('article').getByRole('headi
 export async function expectSummary(page: Page, expected: Record<string, number>) {
   for (const [label, value] of Object.entries(expected)) {
     const tile = page.locator('dl > div').filter({ has: page.getByText(label, { exact: true }) })
-    await expect(tile.locator('dd')).toHaveText(String(value))
+    await expect(tile.locator('dd').first()).toHaveText(String(value))
   }
 }

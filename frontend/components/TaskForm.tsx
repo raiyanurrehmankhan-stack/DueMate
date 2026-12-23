@@ -32,7 +32,7 @@ function Field({ id, label, optional, error, children }: FieldProps) {
       </label>
       {children}
       {error && (
-        <p id={`${id}-error`} className="mt-1 text-[13px] text-high">
+        <p id={`${id}-error`} className="mt-1 text-[13px] text-danger">
           {error}
         </p>
       )}
@@ -161,7 +161,7 @@ export function TaskForm({ task, subjects, onSave, onClose }: TaskFormProps) {
           </Field>
         </div>
         {saveError && (
-          <p role="alert" className="text-sm text-high">
+          <p role="alert" className="text-sm text-danger">
             {saveError}
           </p>
         )}

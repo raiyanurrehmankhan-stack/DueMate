@@ -72,7 +72,7 @@ export function Calendar(props: CalendarProps) {
                   <span className="block text-xs">
                     {task.priority}
                     {task.status === 'Done' && ', done'}
-                    {isOverdue(task, today) && <span className="font-semibold text-high">, overdue</span>}
+                    {isOverdue(task, today) && <span className="font-semibold text-danger">, overdue</span>}
                   </span>
                 </button>
               </li>

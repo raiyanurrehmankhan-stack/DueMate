@@ -5,14 +5,14 @@ import { Button } from '../components/Button'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EmptyState } from '../components/EmptyState'
 import { fieldClass } from '../components/fieldStyles'
+import { Page } from '../components/Page'
 import { useAsyncData } from '../hooks/useAsyncData'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useToast } from '../hooks/useToast'
 import { studentService } from '../services/studentService'
 import type { Student } from '../types'
 
-export function AdminStudentsPage() {
-  usePageTitle('Students')
+function StudentsContent() {
   const { data: students, error, retry, updateData } = useAsyncData(studentService.list)
   const [search, setSearch] = useState('')
   const [changing, setChanging] = useState<Student | null>(null)
@@ -35,14 +35,13 @@ export function AdminStudentsPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Students</h1>
       <input
         type="search"
         aria-label="Search by name or email"
         placeholder="Search by name or email"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
-        className={`${fieldClass} mt-3 placeholder:text-muted`}
+        className={`${fieldClass} placeholder:text-muted`}
       />
       <p role="status" className="my-2 text-[13px] text-muted">
         Showing {results.length} of {students.length} students
@@ -60,7 +59,7 @@ export function AdminStudentsPage() {
                 <h2 className="text-lg leading-snug font-bold wrap-anywhere">{student.name}</h2>
                 <p className="wrap-anywhere text-muted">{student.email}</p>
               </div>
-              <p className={`w-24 ${student.active ? '' : 'font-semibold text-high'}`}>
+              <p className={`w-24 ${student.active ? '' : 'font-semibold text-danger'}`}>
                 {student.active ? 'Active' : 'Deactivated'}
               </p>
               <div className="flex gap-1.5 md:w-60 md:justify-end">
@@ -95,5 +94,14 @@ export function AdminStudentsPage() {
         />
       )}
     </>
+  )
+}
+
+export function AdminStudentsPage() {
+  usePageTitle('Students')
+  return (
+    <Page title="Students" subtitle="Find students, view their tasks and manage account access">
+      <StudentsContent />
+    </Page>
   )
 }

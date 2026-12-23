@@ -29,12 +29,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {/* The live region is always present, so screen readers announce what is added to it. */}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 bottom-24 z-20 flex justify-center md:bottom-6"
+        className="pointer-events-none fixed inset-x-4 bottom-40 z-20 flex justify-center lg:bottom-6"
       >
         {toast && (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex max-w-md items-center gap-2.5 rounded-lg py-1.5 pr-1.5 pl-3.5 text-white shadow-lg ${toast.kind === 'error' ? 'bg-high' : 'bg-ink'}`}
+            className={`pointer-events-auto flex max-w-md items-center gap-2.5 rounded-xl py-1.5 pr-1.5 pl-3.5 text-white shadow-float ${toast.kind === 'error' ? 'bg-danger' : 'bg-navy'}`}
           >
             <Icon aria-hidden="true" size={18} className="shrink-0" />
             <p className="line-clamp-3 wrap-anywhere">{toast.message}</p>

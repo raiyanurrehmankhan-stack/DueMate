@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { AddTaskButton } from '../components/AddTaskButton'
 import { ErrorState, LoadingState } from '../components/AsyncState'
 import { Button } from '../components/Button'
 import { EmptyState } from '../components/EmptyState'
 import { FilterBar, FilterPanel } from '../components/FilterBar'
+import { Page } from '../components/Page'
 import { TaskList } from '../components/TaskList'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useTasks } from '../hooks/useTasks'
@@ -11,8 +13,7 @@ import { listSubjects, queryTasks } from '../utils/tasks'
 
 const NO_FILTERS = { search: '', status: 'All', priority: 'All', subject: '' } as const
 
-export function TasksPage() {
-  usePageTitle('Tasks')
+function TasksContent() {
   const { tasks, error, retry, actions, openAdd } = useTasks()
   const [chosen, setChosen] = useState<TaskQuery>({ ...NO_FILTERS, sort: 'dueDate' })
   const change = (changes: Partial<TaskQuery>) => setChosen((current) => ({ ...current, ...changes }))
@@ -27,7 +28,6 @@ export function TasksPage() {
 
   return (
     <>
-      <h1 className="sr-only">Tasks</h1>
       <div className="grid items-start gap-x-5 gap-y-4 lg:grid-cols-[320px_minmax(0,1fr)]">
         <FilterPanel query={query} onChange={change} subjects={subjects} />
         <div className="min-w-0">
@@ -59,5 +59,14 @@ export function TasksPage() {
         </div>
       </div>
     </>
+  )
+}
+
+export function TasksPage() {
+  usePageTitle('Tasks')
+  return (
+    <Page title="Tasks" subtitle="Search, filter and track your work" action={<AddTaskButton />}>
+      <TasksContent />
+    </Page>
   )
 }
