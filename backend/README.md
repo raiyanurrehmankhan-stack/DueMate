@@ -60,6 +60,7 @@ instead, set `TEST_DATABASE_URL`. Its database name must contain "test", because
 | `src/config/`, `src/utils/` | Settings, database connection, small helpers |
 | `src/scripts/` | Database setup and the admin account |
 | `db/schema.sql` | The tables |
+| `certs/` | Supabase's public certificate, used to verify the database server |
 | `docs/` | [API reference](docs/api.md) and [deployment](docs/deployment.md) |
 
 ## Security

@@ -9,7 +9,6 @@ const databaseSchema = z.object({
     .string()
     .regex(/^postgres(ql)?:\/\//, 'must be a postgresql:// address')
     .refine((url) => URL.canParse(url), 'is not a valid address. URL-encode special characters in the password'),
-  DATABASE_CA_CERT: optional(z.string().optional()),
 })
 
 const serverSchema = databaseSchema.extend({

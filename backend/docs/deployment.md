@@ -22,7 +22,6 @@ Nothing deploys by itself. [`render.yaml`](../../render.yaml) describes two serv
 | Name | Service | Value |
 | --- | --- | --- |
 | `DATABASE_URL` | API | Secret. Supabase's **Session pooler** connection string |
-| `DATABASE_CA_CERT` | API | Supabase's database certificate. Recommended |
 | `JWT_SECRET` | API | Secret. Render generates it |
 | `JWT_EXPIRES_IN` | API | `1d` |
 | `CLIENT_URL` | API | The website's address |

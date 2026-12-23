@@ -71,7 +71,7 @@ test('settings have defaults, and problems are named without showing values', ()
   vi.stubEnv('JWT_SECRET', 'x'.repeat(32))
   vi.stubEnv('CLIENT_URL', 'https://duemate.example/')
   vi.stubEnv('PORT', '')
-  for (const name of ['JWT_EXPIRES_IN', 'TRUST_PROXY_HOPS', 'DATABASE_CA_CERT']) vi.stubEnv(name, undefined)
+  for (const name of ['JWT_EXPIRES_IN', 'TRUST_PROXY_HOPS']) vi.stubEnv(name, undefined)
   expect(readServerEnv()).toMatchObject({
     CLIENT_URL: 'https://duemate.example',
     PORT: 4000,

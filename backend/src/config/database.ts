@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import pg from 'pg'
 
 /** The one thing the rest of the app needs from a database. Values always go in `params`. */
@@ -11,12 +12,11 @@ export interface DatabaseConnection extends Database {
   close(): Promise<void>
 }
 
-interface ConnectOptions {
-  DATABASE_URL: string
-  DATABASE_CA_CERT?: string | undefined
-}
+/** Supabase's public certificate, the same for every project. It proves the server is Supabase's. */
+const supabaseCertificate = () =>
+  readFileSync(new URL('../../certs/supabase-ca.crt', import.meta.url), 'utf8')
 
-export function connectDatabase({ DATABASE_URL, DATABASE_CA_CERT }: ConnectOptions): DatabaseConnection {
+export function connectDatabase({ DATABASE_URL }: { DATABASE_URL: string }): DatabaseConnection {
   const url = new URL(DATABASE_URL)
   // An sslmode in the address would override the settings below.
   url.searchParams.delete('sslmode')
@@ -24,17 +24,10 @@ export function connectDatabase({ DATABASE_URL, DATABASE_CA_CERT }: ConnectOptio
 
   const pool = new pg.Pool({
     connectionString: url.toString(),
-    ssl: local
-      ? false
-      : DATABASE_CA_CERT
-        ? { ca: DATABASE_CA_CERT.replaceAll('\\n', '\n') }
-        : { rejectUnauthorized: false },
+    ssl: local ? false : { ca: supabaseCertificate() },
     max: 5,
     connectionTimeoutMillis: 10_000,
   })
-  if (!local && !DATABASE_CA_CERT) {
-    console.warn('DATABASE_CA_CERT is not set: the database connection is encrypted but not verified.')
-  }
   // Without a listener, losing an idle connection would stop the whole server.
   pool.on('error', (error) => console.error('Idle database connection lost:', error.message))
 
